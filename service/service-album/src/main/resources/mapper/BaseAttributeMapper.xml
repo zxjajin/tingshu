@@ -6,6 +6,33 @@ PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
 
 <mapper namespace="com.atguigu.tingshu.album.mapper.BaseAttributeMapper">
 
+    <!--自定义结果集：封装一对多 autoMapping:自动映射属性表中普通字段-->
+    <resultMap id="baseAttributeMap" type="com.atguigu.tingshu.model.album.BaseAttribute" autoMapping="true">
+        <!--封装属性表中字段-->
+        <!--id标签封装注解 result标签封装普通字段-->
+        <id column="id" property="id"></id>
+        <!--一对多映射-->
+        <collection property="attributeValueList" ofType="com.atguigu.tingshu.model.album.BaseAttributeValue" autoMapping="true">
+            <id column="attribute_value_id" property="id"></id>
+            <result column="attribute_value_create_time" property="createTime"></result>
+        </collection>
+    </resultMap>
 
+    <!--通过一条SQL查询属性以及属性值 TODO: 问题无法自动封装一对多-->
+    <select id="getAttributeByCategory1Id" resultMap="baseAttributeMap"
+            parameterType="java.lang.Long">
+        select ba.id,
+               ba.category1_id,
+               ba.attribute_name,
+               ba.create_time,
+               bav.id attribute_value_id,
+               bav.attribute_id,
+               bav.value_name,
+               bav.create_time  attribute_value_create_time
+        from base_attribute ba
+                 inner join base_attribute_value bav on ba.id = bav.attribute_id
+        where category1_id = #{category1Id}
+          and ba.is_deleted = 0
+    </select>
 </mapper>
 

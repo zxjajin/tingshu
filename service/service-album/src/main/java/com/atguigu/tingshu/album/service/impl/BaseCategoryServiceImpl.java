@@ -2,11 +2,9 @@ package com.atguigu.tingshu.album.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.atguigu.tingshu.album.mapper.BaseCategory1Mapper;
-import com.atguigu.tingshu.album.mapper.BaseCategory2Mapper;
-import com.atguigu.tingshu.album.mapper.BaseCategory3Mapper;
-import com.atguigu.tingshu.album.mapper.BaseCategoryViewMapper;
+import com.atguigu.tingshu.album.mapper.*;
 import com.atguigu.tingshu.album.service.BaseCategoryService;
+import com.atguigu.tingshu.model.album.BaseAttribute;
 import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -15,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,8 +33,14 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 
 	private  final BaseCategoryViewMapper baseCategoryViewMapper;
 
+	private final BaseAttributeMapper baseAttributeMapper;
+	private final BaseAttributeValueMapper baseAttributeValueMapper;
 
-	@Override
+
+	/**
+	 * 查询所有分类（1、2、3级分类）
+	 * @return
+	 */
 	public List<JSONObject> getBaseCategoryList() {
 		//1.查询分类视图获取所有视图表中记录，共计401条分类数据
 		ArrayList<JSONObject> list = new ArrayList<>();
@@ -87,5 +90,22 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 
 
 		return list;
+	}
+
+	/**
+	 * 根据一级分类Id获取分类属性以及属性值（标签名，标签值）列表
+	 * @param category1Id
+	 * @return
+	 */
+	public List<BaseAttribute> getAttributeByCategory1Id(Long category1Id) {
+		//方式一：采用QueryWrapper根据一级分类id查询属性列表，循环遍历根据属性ID获取属性值列表
+//		List<BaseAttribute> attributes = baseAttributeMapper.selectList(new LambdaQueryWrapper<BaseAttribute>().eq(BaseAttribute::getCategory1Id, category1Id));
+//		for (BaseAttribute attribute : attributes){
+//			List<BaseAttributeValue> baseAttributeValues = baseAttributeValueMapper.selectList(new LambdaQueryWrapper<BaseAttributeValue>().eq(BaseAttributeValue::getAttributeId, attribute.getId()));
+//			attribute.setAttributeValueList(baseAttributeValues);
+//		}
+//		return attributes;
+		//方式二：采用动态SQL在持久层完成封装一对多的关联查询
+		return baseAttributeMapper.getAttributeByCategory1Id(category1Id);
 	}
 }
