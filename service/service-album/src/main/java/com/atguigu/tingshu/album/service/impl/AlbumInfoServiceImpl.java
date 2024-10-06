@@ -1,18 +1,85 @@
 package com.atguigu.tingshu.album.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import com.atguigu.tingshu.album.mapper.AlbumAttributeValueMapper;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
+import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
+import com.atguigu.tingshu.common.constant.SystemConstant;
+import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.AlbumStat;
+import com.atguigu.tingshu.vo.album.AlbumInfoVo;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Service
 @SuppressWarnings({"all"})
 public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo> implements AlbumInfoService {
 
-	@Autowired
-	private AlbumInfoMapper albumInfoMapper;
+    @Autowired
+    private AlbumInfoMapper albumInfoMapper;
+    @Autowired
+    private AlbumAttributeValueMapper attributeValueMapper;
+    @Autowired
+    private AlbumStatMapper albumStatMapper;
+
+    /**
+     * 新增专辑
+     * TODO必须登录才能新增专辑
+     * @return
+     */
+    @Transactional
+    public void saveAlbumInfo(AlbumInfoVo albumInfoVo, Long userId) {
+        //1.获取微信用户id
+        //2.保存专辑信息
+        //2.1转化weixinAlbumInfoVo为AlbumInfo
+        AlbumInfo albumInfo = BeanUtil.copyProperties(albumInfoVo, AlbumInfo.class);
+        albumInfo.setUserId(userId);
+        //2.2如果不是免费类型，设置免费试听集数和免费试听秒数
+        if (!SystemConstant.ALBUM_PAY_TYPE_FREE.equals(albumInfo.getPayType())) {
+            albumInfo.setTracksForFree(5);
+        }
+        //目前没有平台审核端暂时写为通过
+        albumInfo.setStatus(SystemConstant.ALBUM_STATUS_PASS);
+        albumInfoMapper.insert(albumInfo);
+        Long albumInfoId = albumInfo.getId();
+        //3.专辑属性关联表
+        List<AlbumAttributeValue> volist = albumInfo.getAlbumAttributeValueVoList();
+        if (CollectionUtil.isNotEmpty(volist)) {
+            for (AlbumAttributeValue albumAttributeValue : volist) {
+                albumAttributeValue.setAlbumId(albumInfoId);
+                attributeValueMapper.insert(albumAttributeValue);
+            }
+        }
+        //4.向专辑统计表中新增四条记录(播放数，订阅数，购买数，评论数)
+        this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_PLAY);
+        this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_SUBSCRIBE);
+        this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_BROWSE);
+        this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_COMMENT);
+
+    }
+
+    /**
+     * 初始化保存专辑统计信息
+     *
+     * @param albumId  专辑ID
+     * @param statType 统计类型
+     */
+    @Override
+    public void saveAlbumStat(Long albumId, String statType) {
+        AlbumStat albumStat = new AlbumStat();
+        albumStat.setAlbumId(albumId);
+        albumStat.setStatType(statType);
+        albumStat.setStatNum(0);
+        albumStatMapper.insert(albumStat);
+    }
 }
