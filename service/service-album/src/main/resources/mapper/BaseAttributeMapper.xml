@@ -18,7 +18,7 @@ PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
         </collection>
     </resultMap>
 
-    <!--通过一条SQL查询属性以及属性值 TODO: 问题无法自动封装一对多-->
+    <!--通过一条SQL查询属性以及属性值 问题无法自动封装一对多-->
     <select id="getAttributeByCategory1Id" resultMap="baseAttributeMap"
             parameterType="java.lang.Long">
         select ba.id,

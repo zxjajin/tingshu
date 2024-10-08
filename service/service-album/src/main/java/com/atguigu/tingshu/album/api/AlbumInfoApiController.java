@@ -24,7 +24,7 @@ public class AlbumInfoApiController {
     @Autowired
     private AlbumInfoService albumInfoService;
 
-    /** TODO 登录才能访问，未完成
+    /** TODO 该接口必须登录才能访问
      * 新增专辑
      *
      * @return
@@ -38,7 +38,7 @@ public class AlbumInfoApiController {
     }
 
     /**
-     * TODO 登录才能访问，未完成
+     * TODO 该接口必须登录才能访问
      * 查询用户专辑列表
      * @param page
      * @param limit
@@ -53,6 +53,18 @@ public class AlbumInfoApiController {
         Page<AlbumListVo> pageInfo = new Page<>(page, limit);
         pageInfo = albumInfoService.getUserAlbumPage(pageInfo, query);
         return Result.ok(pageInfo);
+    }
+
+    /**
+     * 删除专辑 TODO 该接口必须登录才能访问
+     * @param id
+     * @return
+     */
+    @Operation(summary = "删除专辑")
+    @DeleteMapping("/albumInfo/removeAlbumInfo/{id}")
+    public Result removeAlbumInfo(@PathVariable Long id) {
+        albumInfoService.removeAlbumInfo(id);
+        return Result.ok();
     }
 
 }

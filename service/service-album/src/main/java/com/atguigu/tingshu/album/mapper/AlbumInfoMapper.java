@@ -12,7 +12,7 @@ import org.apache.ibatis.annotations.Param;
 public interface AlbumInfoMapper extends BaseMapper<AlbumInfo> {
 
     /**
-     * 根据条件查询专辑列表
+     * 根据条件查询专辑列表  MybatisPlus一旦发现Page对象会自动进行分页
      * @param pageInfo
      * @param albumInfoQuery
      * @return

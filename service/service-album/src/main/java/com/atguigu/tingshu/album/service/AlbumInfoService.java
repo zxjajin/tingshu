@@ -30,4 +30,10 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @return
      */
     Page<AlbumListVo> getUserAlbumPage(Page<AlbumListVo> pageInfo, AlbumInfoQuery query);
+
+    /**
+     * 删除专辑
+     * @param id 专辑ID
+     */
+    void removeAlbumInfo(Long id);
 }

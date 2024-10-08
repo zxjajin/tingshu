@@ -7,12 +7,14 @@ import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.AlbumStat;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -99,5 +101,33 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         //2.转为AlbumListVo
         //3.查询统计表为AlbumListVo赋值
         return albumInfoMapper.getUserAlbumByPage(pageInfo, albumInfoQuery);
+    }
+
+    /**
+     * 删除专辑
+     * 0.查询用户是否是专辑创建者
+     * 1.删除专辑信息
+     * 2.删除专辑属性关联表
+     * 3.删除专辑统计表
+     * TODO 4.删除专辑音频表
+     * @param id 专辑ID
+     */
+    @Transactional
+    @Override
+    public void removeAlbumInfo(Long id) {
+        Long userId = AuthContextHolder.getUserId();
+        Long albumUserId = albumInfoMapper.selectById(id).getUserId();
+        if (!userId.equals(albumUserId)) {
+            throw new RuntimeException("您没有删除专辑的权限");
+        }
+        //1.删除专辑信息
+        albumInfoMapper.deleteById(id);
+        //2.删除专辑属性关联表
+        attributeValueMapper.delete(new LambdaQueryWrapper<AlbumAttributeValue>()
+                .eq(AlbumAttributeValue::getAlbumId, id));
+        //3.删除专辑统计表
+        albumStatMapper.delete(new LambdaQueryWrapper<AlbumStat>()
+                .eq(AlbumStat::getAlbumId, id));
+        //4.删除专辑音频表
     }
 }
