@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper
-PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
-"http://ibatis.apache.org/dtd/ibatis-3-mapper.dtd">
+        PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
+        "http://ibatis.apache.org/dtd/ibatis-3-mapper.dtd">
 
 
 <mapper namespace="com.atguigu.tingshu.album.mapper.AlbumInfoMapper">
@@ -45,5 +45,54 @@ PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
         group by info.id
         order by info.create_time desc
     </select>
+    <select id="getAlbumInfo" resultMap="AlbumInfoMap"
+            parameterType="java.lang.Long">
+        select ai.id,
+               ai.user_id,
+               ai.album_title,
+               ai.category3_id,
+               ai.album_intro,
+               ai.cover_url,
+               ai.include_track_count,
+               ai.is_finished,
+               ai.estimated_track_count,
+               ai.album_rich_intro,
+               ai.quality_score,
+               ai.pay_type,
+               ai.price_type,
+               ai.price,
+               ai.discount,
+               ai.vip_discount,
+               ai.tracks_for_free,
+               ai.seconds_for_free,
+               ai.buy_notes,
+               ai.selling_point,
+               ai.is_open,
+               ai.status,
+               ai.create_time,
+               ai.update_time,
+               ai.is_deleted,
+               aav.id album_attribute_value_id,
+               aav.album_id,
+               aav.attribute_id,
+               aav.value_id,
+               aav.create_time album_attribute_value_create_time
+        from album_info ai
+                 left join album_attribute_value aav on ai.id = aav.album_id
+        where ai.id = #{id}
+          and ai.is_deleted = 0
+    </select>
+    <!--自定义结果集：封装一对多 autoMapping:自动映射属性表中普通字段-->
+    <resultMap id="AlbumInfoMap" type="com.atguigu.tingshu.model.album.AlbumInfo" autoMapping="true">
+        <!--封装属性表中字段-->
+        <!--id标签封装注解 result标签封装普通字段-->
+        <id column="id" property="id"></id>
+        <!--一对多映射-->
+        <collection property="albumAttributeValueVoList" ofType="com.atguigu.tingshu.model.album.AlbumAttributeValue"
+                    autoMapping="true">
+            <id column="album_attribute_value_id" property="id"></id>
+            <result column="album_attribute_value_create_time" property="createTime"></result>
+        </collection>
+    </resultMap>
 </mapper>
 

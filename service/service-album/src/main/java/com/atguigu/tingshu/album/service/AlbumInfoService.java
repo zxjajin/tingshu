@@ -36,4 +36,19 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @param id 专辑ID
      */
     void removeAlbumInfo(Long id);
+
+    /**
+     * 根据ID查询专辑信息
+     * @param id
+     * @return
+     */
+    AlbumInfo getAlbumInfo(Long id);
+
+    /**
+     * 专辑修改
+     * @param id 专辑ID
+     * @param albumInfoVo 修改后专辑信息
+     * @return
+     */
+    void updateAlbumInfo(Long id, AlbumInfoVo albumInfoVo);
 }

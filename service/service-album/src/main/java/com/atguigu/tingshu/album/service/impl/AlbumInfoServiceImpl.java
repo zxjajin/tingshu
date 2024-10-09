@@ -5,13 +5,16 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.atguigu.tingshu.album.mapper.AlbumAttributeValueMapper;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
+import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.AlbumStat;
+import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
+import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -34,9 +37,11 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     @Autowired
     private AlbumInfoMapper albumInfoMapper;
     @Autowired
-    private AlbumAttributeValueMapper attributeValueMapper;
+    private AlbumAttributeValueMapper albumAttributeValueMapper;
     @Autowired
     private AlbumStatMapper albumStatMapper;
+    @Autowired
+    private TrackInfoMapper trackInfoMapper;
 
     /**
      * 新增专辑
@@ -47,7 +52,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     public void saveAlbumInfo(AlbumInfoVo albumInfoVo, Long userId) {
         //1.获取微信用户id
         //2.保存专辑信息
-        //2.1转化weixinAlbumInfoVo为AlbumInfo
+        //2.1转化AlbumInfoVo为AlbumInfo
         AlbumInfo albumInfo = BeanUtil.copyProperties(albumInfoVo, AlbumInfo.class);
         albumInfo.setUserId(userId);
         //2.2如果不是免费类型，设置免费试听集数和免费试听秒数
@@ -63,7 +68,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         if (CollectionUtil.isNotEmpty(volist)) {
             for (AlbumAttributeValue albumAttributeValue : volist) {
                 albumAttributeValue.setAlbumId(albumInfoId);
-                attributeValueMapper.insert(albumAttributeValue);
+                albumAttributeValueMapper.insert(albumAttributeValue);
             }
         }
         //4.向专辑统计表中新增四条记录(播放数，订阅数，购买数，评论数)
@@ -109,10 +114,10 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * 1.删除专辑信息
      * 2.删除专辑属性关联表
      * 3.删除专辑统计表
-     * TODO 4.删除专辑音频表
+     * 4.删除专辑音频表
      * @param id 专辑ID
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void removeAlbumInfo(Long id) {
         Long userId = AuthContextHolder.getUserId();
@@ -123,11 +128,68 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         //1.删除专辑信息
         albumInfoMapper.deleteById(id);
         //2.删除专辑属性关联表
-        attributeValueMapper.delete(new LambdaQueryWrapper<AlbumAttributeValue>()
+        albumAttributeValueMapper.delete(new LambdaQueryWrapper<AlbumAttributeValue>()
                 .eq(AlbumAttributeValue::getAlbumId, id));
         //3.删除专辑统计表
         albumStatMapper.delete(new LambdaQueryWrapper<AlbumStat>()
                 .eq(AlbumStat::getAlbumId, id));
         //4.删除专辑音频表
+        //4.根据专辑ID删除声音列表
+        trackInfoMapper.delete(new LambdaQueryWrapper<TrackInfo>()
+                .eq(TrackInfo::getAlbumId, id));
+    }
+
+    /**
+     * 根据ID查询专辑信息
+     * @param id
+     * @return
+     */
+    @Override
+    public AlbumInfo getAlbumInfo(Long id) {
+        //方式一 查询专辑信息 再查询属性关联表进行封装
+//        AlbumInfo albumInfo = this.getById(id);
+//        List<AlbumAttributeValue> attributeValueList = albumAttributeValueMapper.selectList(new LambdaQueryWrapper<AlbumAttributeValue>()
+//                .eq(AlbumAttributeValue::getAlbumId, id));
+//        albumInfo.setAlbumAttributeValueVoList(attributeValueList);
+
+        //方式二 自定义sql多表查询一对多封装
+        AlbumInfo albumInfo = albumInfoMapper.getAlbumInfo(id);
+        return albumInfo;
+    }
+
+    /**
+     * 专辑修改
+     * 1.修改专辑信息
+     * 2.修改专辑属性值（先删除旧的属性，再新增）
+     *
+     * @param id          专辑ID
+     * @param albumInfoVo 修改后专辑信息
+     * @return
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateAlbumInfo(Long id, AlbumInfoVo albumInfoVo) {
+        //1.修改专辑信息
+        //1.1 将专辑VO转为PO对象
+        AlbumInfo albumInfo = BeanUtil.copyProperties(albumInfoVo, AlbumInfo.class);
+        albumInfo.setId(id);
+        //1.2 执行修改专辑信息
+        albumInfoMapper.updateById(albumInfo);
+
+        //2.修改专辑属性信息
+        //2.1 先根据专辑ID条件删除专辑属性关系(逻辑删除)
+        LambdaQueryWrapper<AlbumAttributeValue> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(AlbumAttributeValue::getAlbumId, id);
+        albumAttributeValueMapper.delete(queryWrapper);
+        //2.2 再根据用户提交专辑属性新增（关联专辑ID）
+        List<AlbumAttributeValueVo> albumAttributeValueVoList = albumInfoVo.getAlbumAttributeValueVoList();
+        if (CollectionUtil.isNotEmpty(albumAttributeValueVoList)) {
+            albumAttributeValueVoList.forEach(albumAttributeValueVo -> {
+                //转为PO对象 关联专辑ID
+                AlbumAttributeValue albumAttributeValue = BeanUtil.copyProperties(albumAttributeValueVo, AlbumAttributeValue.class);
+                albumAttributeValue.setAlbumId(id);
+                albumAttributeValueMapper.insert(albumAttributeValue);
+            });
+        }
     }
 }

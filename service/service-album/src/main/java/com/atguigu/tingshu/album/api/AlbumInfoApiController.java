@@ -3,10 +3,12 @@ package com.atguigu.tingshu.album.api;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
+import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.prometheus.client.Summary;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -67,5 +69,31 @@ public class AlbumInfoApiController {
         return Result.ok();
     }
 
+    /**
+     * TODO 该接口必须登录才能访问
+     * 根据ID查询专辑信息
+     * @param id
+     * @return
+     */
+    @Operation(summary = "根据ID查询专辑信息")
+    @GetMapping("/albumInfo/getAlbumInfo/{id}")
+    public Result<AlbumInfo> getAlbumInfo(@PathVariable Long id) {
+        AlbumInfo albumInfo = albumInfoService.getAlbumInfo(id);
+        return Result.ok(albumInfo);
+    }
+
+    /**
+     * TODO 该接口必须登录才能访问
+     * 专辑修改
+     * @param id 专辑ID
+     * @param albumInfoVo 修改后专辑信息
+     * @return
+     */
+    @Operation(summary = "修改专辑")
+    @PutMapping("/albumInfo/updateAlbumInfo/{id}")
+    public Result updateAlbumInfo(@PathVariable("id") Long id, @RequestBody AlbumInfoVo albumInfoVo){
+        albumInfoService.updateAlbumInfo(id, albumInfoVo);
+        return Result.ok();
+    }
 }
 

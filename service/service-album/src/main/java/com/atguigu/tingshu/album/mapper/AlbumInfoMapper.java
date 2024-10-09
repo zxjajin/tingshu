@@ -18,4 +18,11 @@ public interface AlbumInfoMapper extends BaseMapper<AlbumInfo> {
      * @return
      */
     Page<AlbumListVo> getUserAlbumByPage(Page<AlbumListVo> pageInfo,@Param("vo") AlbumInfoQuery albumInfoQuery);
+
+    /**
+     * 根据id查询专辑信息自动封装专辑属性值关系列表
+     * @param id
+     * @return
+     */
+    AlbumInfo getAlbumInfo(@Param("id") Long id);
 }
