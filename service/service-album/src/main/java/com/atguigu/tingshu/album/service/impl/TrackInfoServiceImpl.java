@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -80,8 +81,8 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
      * @return
      */
     @Override
-    @Transactional
-    public void saveTrackInfo(Long userId,TrackInfoVo trackInfoVo) {
+    @Transactional(rollbackFor = Exception.class)
+    public void saveTrackInfo(Long userId,@Validated TrackInfoVo trackInfoVo) {
         //1.将VO转为实体类
         TrackInfo trackInfo = BeanUtil.copyProperties(trackInfoVo, TrackInfo.class);
         trackInfo.setUserId(userId);
@@ -99,7 +100,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         if(trackMediaInfoVo!=null){
             trackInfo.setMediaSize(trackMediaInfoVo.getSize());
             trackInfo.setMediaType(trackMediaInfoVo.getType());
-            trackInfo.setMediaUrl(trackMediaInfoVo.getMediakUrl());
+            trackInfo.setMediaUrl(trackMediaInfoVo.getMediaUrl());
             trackInfo.setMediaDuration(BigDecimal.valueOf(trackMediaInfoVo.getDuration()));
         }
         trackInfoMapper.insert(trackInfo);
@@ -112,7 +113,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         saveTrackStat(trackInfo.getId(),SystemConstant.TRACK_STAT_PRAISE);
         saveTrackStat(trackInfo.getId(),SystemConstant.TRACK_STAT_COMMENT);
     }
-    private void saveTrackStat(Long trackId,String statType) {
+    public void saveTrackStat(Long trackId,String statType) {
         TrackStat trackStat = new TrackStat();
         trackStat.setTrackId(trackId);
         trackStat.setStatType(statType);

@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.vo.album;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
@@ -20,6 +21,10 @@ public class TrackInfoVo {
 	@NotEmpty(message = "声音标题不能为空")
 	@Schema(description = "声音标题", required = true)
 	private String trackTitle;
+
+	@Schema(description = "媒体播放地址")
+	@TableField("media_url")
+	private String mediaUrl;
 
 	@Schema(description = "声音简介")
 	private String trackIntro;

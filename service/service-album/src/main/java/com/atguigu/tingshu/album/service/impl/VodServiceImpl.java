@@ -52,7 +52,7 @@ public class VodServiceImpl implements VodService {
                 vo.setSize(metaData.getSize());
                 vo.setDuration(metaData.getDuration());
                 vo.setType(basicInfo.getType());
-                vo.setMediakUrl(basicInfo.getMediaUrl());
+                vo.setMediaUrl(basicInfo.getMediaUrl());
                 return vo;
             }
             return null;

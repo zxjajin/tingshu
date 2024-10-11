@@ -22,4 +22,10 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @return
      */
     void saveTrackInfo(Long userId,TrackInfoVo trackInfoVo);
+
+    /**
+     * 更新声音统计信息
+     * @param statType
+     */
+     void saveTrackStat(Long trackId,String statType);
 }
