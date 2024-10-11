@@ -16,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Tag(name = "专辑管理")
 @RestController
 @RequestMapping("api/album")
@@ -94,6 +96,19 @@ public class AlbumInfoApiController {
     public Result updateAlbumInfo(@PathVariable("id") Long id, @RequestBody AlbumInfoVo albumInfoVo){
         albumInfoService.updateAlbumInfo(id, albumInfoVo);
         return Result.ok();
+    }
+
+    /**
+     * TODO 该接口必须登录才能访问
+     * 获取当前用户全部专辑列表
+     * @return
+     */
+    @Operation(summary = "获取当前用户全部专辑列表")
+    @GetMapping("/albumInfo/findUserAllAlbumList")
+    public Result<List<AlbumInfo>> findUserAllAlbumList(){
+        Long userId = AuthContextHolder.getUserId();
+        List<AlbumInfo> albumInfoList = albumInfoService.findUserAllAlbumList(userId);
+        return Result.ok(albumInfoList);
     }
 }
 

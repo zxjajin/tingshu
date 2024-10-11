@@ -18,8 +18,6 @@ import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -191,5 +189,19 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
                 albumAttributeValueMapper.insert(albumAttributeValue);
             });
         }
+    }
+
+    /**
+     * 获取当前用户全部专辑列表
+     * @param userId
+     * @return
+     */
+    @Override
+    public List<AlbumInfo> findUserAllAlbumList(Long userId) {
+           return albumInfoMapper.selectList(new LambdaQueryWrapper<AlbumInfo>()
+                   .eq(AlbumInfo::getUserId, userId)
+                   .select(AlbumInfo::getId, AlbumInfo::getAlbumTitle,AlbumInfo::getCreateTime)
+                   .orderByDesc(AlbumInfo::getCreateTime)
+                   .last("limit 200"));
     }
 }
