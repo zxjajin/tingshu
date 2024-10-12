@@ -1,7 +1,10 @@
 package com.atguigu.tingshu.album.service;
 
 import com.atguigu.tingshu.model.album.TrackInfo;
+import com.atguigu.tingshu.query.album.TrackInfoQuery;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
+import com.atguigu.tingshu.vo.album.TrackListVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,4 +31,12 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @param statType
      */
      void saveTrackStat(Long trackId,String statType);
+
+    /**
+     * 获取当前用户声音分页列表
+     * @param listVoPage
+     * @param trackInfoQuery
+     * @return
+     */
+    Page<TrackListVo> findUserTrackPage(Page<TrackListVo> listVoPage, TrackInfoQuery trackInfoQuery);
 }
