@@ -95,6 +95,18 @@ public class TrackInfoApiController {
 		return Result.ok();
 	}
 
+	/**
+	 * 删除声音信息
+	 * @param id
+	 * @return
+	 */
+	@Operation(summary = "删除声音信息")
+	@DeleteMapping("/trackInfo/removeTrackInfo/{id}")
+	public Result removeTrackInfo(@PathVariable("id") Long id) {
+		trackInfoService.removeTrackInfo(id);
+		return Result.ok();
+	}
+
 
 }
 

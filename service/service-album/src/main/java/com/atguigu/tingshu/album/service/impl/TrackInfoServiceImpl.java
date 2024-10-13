@@ -16,6 +16,7 @@ import com.atguigu.tingshu.query.album.TrackInfoQuery;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qcloud.vod.VodUploadClient;
@@ -160,5 +161,28 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
         //3.更新声音信息表
         trackInfoMapper.updateById(trackInfo);
+    }
+
+    /**
+     * 删除声音信息
+     * @param id
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeTrackInfo(Long id) {
+        //1.根据id查询声音
+        TrackInfo trackInfo = trackInfoMapper.selectById(id);
+        //2.order_num重新排序
+        trackInfoMapper.updateOrderNum(trackInfo.getAlbumId(),trackInfo.getOrderNum());
+        //3.删除声音信息
+        trackInfoMapper.deleteById(id);
+        //4.删除声音统计信息
+        trackStatMapper.delete(new LambdaQueryWrapper<TrackStat>().eq(TrackStat::getTrackId,id));
+        //5.修改专辑信息中声音数量
+        AlbumInfo albumInfo = albumInfoMapper.selectById(trackInfo.getAlbumId());
+        albumInfo.setIncludeTrackCount(albumInfo.getIncludeTrackCount() - 1);
+        albumInfoMapper.updateById(albumInfo);
+        //6.删除云点播声音文件
+        vodService.deleteMedia(trackInfo.getMediaFileId());
     }
 }

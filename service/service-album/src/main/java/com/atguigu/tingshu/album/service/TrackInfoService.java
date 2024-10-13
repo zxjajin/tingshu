@@ -46,4 +46,10 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @param trackInfoVo
      */
     void updateTrackInfo(Long id, TrackInfoVo trackInfoVo);
+
+    /**
+     * 删除声音信息
+     * @param id
+     */
+    void removeTrackInfo(Long id);
 }

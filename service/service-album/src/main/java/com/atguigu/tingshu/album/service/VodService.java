@@ -9,4 +9,10 @@ public interface VodService {
      * @return
      */
      TrackMediaInfoVo DescribeMediaInfos(String mediaFileId);
+
+    /**
+     * 删除云点播媒体文件
+     * @param mediaFileId
+     */
+    void deleteMedia(String mediaFileId);
 }
