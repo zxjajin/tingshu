@@ -134,4 +134,31 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         Page<TrackListVo> page = trackInfoMapper.findUserTrackPage(listVoPage,trackInfoQuery);
         return page;
     }
+
+    /**
+     * 修改声音信息
+     *
+     * @param id          声音ID
+     * @param trackInfoVo 变更后声音信息vo
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateTrackInfo(Long id, TrackInfoVo trackInfoVo) {
+        //1.先获取声音信息-得到更新前声音文件唯一标识
+        TrackInfo trackInfo = trackInfoMapper.selectById(id);
+        String mediaFileId = trackInfo.getMediaFileId();
+
+        BeanUtil.copyProperties(trackInfoVo, trackInfo);
+
+        //2.调用腾讯云点播获取声音媒体信息（时长，类型，文件大小） 更新媒体信息
+        if (!mediaFileId.equals(trackInfo.getMediaFileId())) {
+            TrackMediaInfoVo trackMediaInfo = vodService.DescribeMediaInfos(trackInfo.getMediaFileId());
+            trackInfo.setMediaType(trackMediaInfo.getType());
+            trackInfo.setMediaSize(trackMediaInfo.getSize());
+            trackInfo.setMediaDuration(BigDecimal.valueOf(trackMediaInfo.getDuration()));
+        }
+
+        //3.更新声音信息表
+        trackInfoMapper.updateById(trackInfo);
+    }
 }

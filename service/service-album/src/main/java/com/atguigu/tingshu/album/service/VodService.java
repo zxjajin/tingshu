@@ -8,5 +8,5 @@ public interface VodService {
      * @param mediaFileId
      * @return
      */
-    public TrackMediaInfoVo DescribeMediaInfos(String mediaFileId);
+     TrackMediaInfoVo DescribeMediaInfos(String mediaFileId);
 }

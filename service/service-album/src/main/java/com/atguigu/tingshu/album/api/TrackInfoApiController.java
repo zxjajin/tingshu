@@ -11,6 +11,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -68,6 +69,30 @@ public class TrackInfoApiController {
 		Page<TrackListVo> listVoPage = new Page<>(page, limit);
 		listVoPage = trackInfoService.findUserTrackPage(listVoPage,trackInfoQuery);
 		return Result.ok(listVoPage);
+	}
+
+	/**
+	 * 查询声音信息
+	 * @param id
+	 * @return
+	 */
+	@Operation(summary = "查询声音信息")
+	@GetMapping("/trackInfo/getTrackInfo/{id}")
+	public Result<TrackInfo> getTrackInfo(@PathVariable("id") Long id) {
+		TrackInfo trackInfo = trackInfoService.getById(id);
+		return Result.ok(trackInfo);
+	}
+
+	/**
+	 * 修改声音信息
+	 * @param trackInfoVo
+	 * @return
+	 */
+	@Operation(summary = "修改声音信息")
+	@PutMapping("/trackInfo/updateTrackInfo/{id}")
+	public Result updateTrackInfo(@PathVariable("id") Long id,@Validated @RequestBody TrackInfoVo trackInfoVo) {
+		trackInfoService.updateTrackInfo(id,trackInfoVo);
+		return Result.ok();
 	}
 
 
