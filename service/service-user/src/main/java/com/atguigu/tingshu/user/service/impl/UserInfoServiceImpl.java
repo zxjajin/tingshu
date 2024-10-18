@@ -4,7 +4,9 @@ import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.IdUtil;
+import com.atguigu.tingshu.common.constant.KafkaConstant;
 import com.atguigu.tingshu.common.constant.RedisConstant;
+import com.atguigu.tingshu.common.service.KafkaService;
 import com.atguigu.tingshu.model.user.UserInfo;
 import com.atguigu.tingshu.user.mapper.UserInfoMapper;
 import com.atguigu.tingshu.user.service.UserInfoService;
@@ -35,6 +37,9 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
     @Autowired
     private RedisTemplate redisTemplate;
 
+    @Autowired
+    private KafkaService kafkaService;
+
     /**
      * 采用微信JavaSDK进行微信登录
      *
@@ -60,7 +65,8 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                     userInfo.setNickname("听友" + IdUtil.getSnowflake().nextIdStr());
                     userInfo.setAvatarUrl("https://oss.aliyuncs.com/aliyun_id_photo_bucket/default_handsome.jpg");
                     userInfoMapper.insert(userInfo);
-                    //TODO 发送异步MQ消息，通知账户微服务初始化当前用户账户余额信息
+                    // 发送异步MQ消息，通知账户微服务初始化当前用户账户余额信息
+                    kafkaService.sendMessage(KafkaConstant.QUEUE_USER_REGISTER, userInfo.getId().toString());
                 }
                 //2.2 根据OpenID获取到用户记录，
 

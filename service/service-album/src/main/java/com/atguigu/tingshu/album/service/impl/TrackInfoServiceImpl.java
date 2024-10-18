@@ -184,6 +184,6 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         albumInfoMapper.updateById(albumInfo);
         //6.删除云点播声音文件
         vodService.deleteMedia(trackInfo.getMediaFileId());
-        //7.TODO 删除声音封面
+        //7. 删除声音封面
     }
 }
