@@ -22,4 +22,11 @@ public interface UserInfoService extends IService<UserInfo> {
      * @return
      */
     UserInfoVo getUserInfo(Long userId);
+
+    /**
+     * 修改用户信息
+     * @param userId
+     * @param userInfoVo
+     */
+    void updateUser(Long userId, UserInfoVo userInfoVo);
 }

@@ -102,4 +102,19 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
         }
         return null;
     }
+
+    /**
+     * 修改用户信息
+     * @param userId
+     * @param userInfoVo
+     */
+    @Override
+    public void updateUser(Long userId, UserInfoVo userInfoVo) {
+        UserInfo userInfo = new UserInfo();
+        //只允许更新头像、昵称信息
+        userInfo.setId(userId);
+        userInfo.setNickname(userInfoVo.getNickname());
+        userInfo.setAvatarUrl(userInfoVo.getAvatarUrl());
+        userInfoMapper.updateById(userInfo);
+    }
 }
