@@ -1,6 +1,7 @@
 package com.atguigu.tingshu.album.api;
 
 import com.atguigu.tingshu.album.service.AlbumInfoService;
+import com.atguigu.tingshu.common.login.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumInfo;
@@ -28,11 +29,12 @@ public class AlbumInfoApiController {
     @Autowired
     private AlbumInfoService albumInfoService;
 
-    /** TODO 该接口必须登录才能访问
+    /**该接口必须登录才能访问
      * 新增专辑
      *
      * @return
      */
+    @GuiguLogin
     @Operation(summary = "新增专辑")
     @PostMapping("/albumInfo/saveAlbumInfo")
     public Result saveAlbumInfo(@RequestBody @Validated AlbumInfoVo albumInfoVo) {
@@ -42,13 +44,14 @@ public class AlbumInfoApiController {
     }
 
     /**
-     * TODO 该接口必须登录才能访问
+     *  该接口必须登录才能访问
      * 查询用户专辑列表
      * @param page
      * @param limit
      * @param query
      * @return
      */
+    @GuiguLogin
     @Operation(summary = "查询用户专辑列表")
     @PostMapping("/albumInfo/findUserAlbumPage/{page}/{limit}")
     public Result<Page<AlbumListVo>> getUserAlbumPage(@PathVariable Long page, @PathVariable Long limit,@RequestBody AlbumInfoQuery query){
@@ -60,10 +63,11 @@ public class AlbumInfoApiController {
     }
 
     /**
-     * 删除专辑 TODO 该接口必须登录才能访问
+     * 删除专辑  该接口必须登录才能访问
      * @param id
      * @return
      */
+    @GuiguLogin
     @Operation(summary = "删除专辑")
     @DeleteMapping("/albumInfo/removeAlbumInfo/{id}")
     public Result removeAlbumInfo(@PathVariable Long id) {
@@ -72,11 +76,12 @@ public class AlbumInfoApiController {
     }
 
     /**
-     * TODO 该接口必须登录才能访问
+     *  该接口必须登录才能访问
      * 根据ID查询专辑信息
      * @param id
      * @return
      */
+    @GuiguLogin
     @Operation(summary = "根据ID查询专辑信息")
     @GetMapping("/albumInfo/getAlbumInfo/{id}")
     public Result<AlbumInfo> getAlbumInfo(@PathVariable Long id) {
@@ -85,12 +90,13 @@ public class AlbumInfoApiController {
     }
 
     /**
-     * TODO 该接口必须登录才能访问
+     *  该接口必须登录才能访问
      * 专辑修改
      * @param id 专辑ID
      * @param albumInfoVo 修改后专辑信息
      * @return
      */
+    @GuiguLogin
     @Operation(summary = "修改专辑")
     @PutMapping("/albumInfo/updateAlbumInfo/{id}")
     public Result updateAlbumInfo(@PathVariable("id") Long id, @RequestBody AlbumInfoVo albumInfoVo){
@@ -99,10 +105,11 @@ public class AlbumInfoApiController {
     }
 
     /**
-     * TODO 该接口必须登录才能访问
+     *  该接口必须登录才能访问
      * 获取当前用户全部专辑列表
      * @return
      */
+    @GuiguLogin
     @Operation(summary = "获取当前用户全部专辑列表")
     @GetMapping("/albumInfo/findUserAllAlbumList")
     public Result<List<AlbumInfo>> findUserAllAlbumList(){

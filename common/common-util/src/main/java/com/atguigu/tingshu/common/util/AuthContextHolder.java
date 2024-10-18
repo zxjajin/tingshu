@@ -13,10 +13,7 @@ public class AuthContextHolder {
     }
 
     public static Long getUserId() {
-//        TODO 微信登录还没实现
-        Long userId =1L;
-        return userId;
-//        return userId.get();
+        return userId.get();
     }
 
     public static void removeUserId() {

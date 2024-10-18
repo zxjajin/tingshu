@@ -1,6 +1,7 @@
 package com.atguigu.tingshu.album.api;
 
 import com.atguigu.tingshu.album.service.TrackInfoService;
+import com.atguigu.tingshu.common.login.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.TrackInfo;
@@ -10,6 +11,7 @@ import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -21,16 +23,18 @@ import java.util.Map;
 @RestController
 @RequestMapping("api/album")
 @SuppressWarnings({"all"})
+@Slf4j
 public class TrackInfoApiController {
 
 	@Autowired
 	private TrackInfoService trackInfoService;
 
-	/**TODO 该接口必须登录才能访问
+	/** 该接口必须登录才能访问
 	 * 上传声音
 	 * @param file
 	 * @return
 	 */
+	@GuiguLogin
 	@Operation(summary = "上传声音")
 	@PostMapping("/trackInfo/uploadTrack")
 	public Result<Map<String,String>> uploadTrack(MultipartFile file) {
@@ -39,11 +43,12 @@ public class TrackInfoApiController {
 	}
 
 	/**
-	 * TODO 该接口必须登录才能访问
+	 *  该接口必须登录才能访问
 	 * 保存声音信息
 	 * @param trackInfoVo
 	 * @return
 	 */
+	@GuiguLogin
 	@Operation(summary = "保存声音信息")
 	@PostMapping("/trackInfo/saveTrackInfo")
 	public Result saveTrackInfo(@RequestBody TrackInfoVo trackInfoVo) {
@@ -54,16 +59,18 @@ public class TrackInfoApiController {
 	}
 
 	/**
-	 * TODO 该接口必须登录才能访问
+	 *  该接口必须登录才能访问
 	 * 获取当前用户声音分页列表
 	 * @param page
 	 * @param limit
 	 * @param trackInfoQuery
 	 * @return
 	 */
+	@GuiguLogin
 	@Operation(summary = "获取当前用户声音分页列表")
 	@PostMapping("/trackInfo/findUserTrackPage/{page}/{limit}")
 	public Result<Page<TrackListVo>> findUserTrackPage(@PathVariable("page") Long page, @PathVariable("limit") Long limit, @RequestBody TrackInfoQuery trackInfoQuery){
+		log.info("执行获取当前用户声音分页列表");
 		Long userId = AuthContextHolder.getUserId();
 		trackInfoQuery.setUserId(userId);
 		Page<TrackListVo> listVoPage = new Page<>(page, limit);

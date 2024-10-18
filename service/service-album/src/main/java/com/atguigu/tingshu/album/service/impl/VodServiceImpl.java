@@ -55,11 +55,10 @@ public class VodServiceImpl implements VodService {
                 vo.setMediaUrl(basicInfo.getMediaUrl());
                 return vo;
             }
-            return null;
         } catch (TencentCloudSDKException e) {
             log.info("查询媒体信息失败:{}", e.getMessage());
-            throw new RuntimeException(e);
         }
+        return null;
     }
 
     @Override
@@ -86,7 +85,6 @@ public class VodServiceImpl implements VodService {
 //            System.out.println(AbstractModel.toJsonString(resp));
         } catch (TencentCloudSDKException e) {
             log.info("删除媒体信息失败:{}", e.getMessage());
-            throw new RuntimeException(e);
         }
     }
 }
