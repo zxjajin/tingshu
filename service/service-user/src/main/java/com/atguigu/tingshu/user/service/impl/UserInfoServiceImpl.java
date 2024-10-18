@@ -48,7 +48,7 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
             WxMaJscode2SessionResult sessionInfo = wxMaService.getUserService().getSessionInfo(code);
             if (sessionInfo != null) {
                 String openid = sessionInfo.getOpenid();
-                //2.根据openId查询用户记录  TODO 固定写死OpenID odo3j4q2KskkbbW-krfE-cAxUnzU
+                //2.根据openId查询用户记录   固定写死OpenID odo3j4q2KskkbbW-krfE-cAxUnzU
                 LambdaQueryWrapper<UserInfo> queryWrapper = new LambdaQueryWrapper<>();
                 queryWrapper.eq(UserInfo::getWxOpenId, openid);
                 UserInfo userInfo = userInfoMapper.selectOne(queryWrapper);
