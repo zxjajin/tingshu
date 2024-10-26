@@ -81,7 +81,7 @@ public class AlbumInfoApiController {
      * @param id
      * @return
      */
-    @GuiguLogin
+//    @GuiguLogin
     @Operation(summary = "根据ID查询专辑信息")
     @GetMapping("/albumInfo/getAlbumInfo/{id}")
     public Result<AlbumInfo> getAlbumInfo(@PathVariable Long id) {

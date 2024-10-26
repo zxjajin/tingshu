@@ -11,6 +11,7 @@ import com.atguigu.tingshu.vo.user.UserInfoVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "用户管理接口")
@@ -22,32 +23,19 @@ public class UserInfoApiController {
 	@Autowired
 	private UserInfoService userInfoService;
 
-	/**
-	 * 获取当前用户信息
-	 * @return
-	 */
-	@Operation(summary = "获取当前用户信息")
-	@GuiguLogin(required = true)
-	@GetMapping("/wxLogin/getUserInfo")
-	public Result<UserInfoVo> getUserInfo() {
-		Long userId = AuthContextHolder.getUserId();
-		UserInfoVo userInfo = userInfoService.getUserInfo(userId);
-		return Result.ok(userInfo);
-	}
 
 	/**
-	 * 修改用户信息
-	 * @param userInfoVo
+	 * 根据用户ID查询用户信息
+	 * @param userId
 	 * @return
 	 */
-	@GuiguLogin(required = true)
-	@Operation(summary = "修改用户信息")
-	@PostMapping("/wxLogin/updateUser")
-	public Result updateUser(@RequestBody UserInfoVo userInfoVo) {
-		Long userId = AuthContextHolder.getUserId();
-		userInfoService.updateUser(userId, userInfoVo);
-		return Result.ok();
+	@Operation(summary = "根据用户ID查询用户信息")
+	@GetMapping("/userInfo/getUserInfoVo/{userId}")
+	public Result<UserInfoVo> getUserInfoVoByUserId(@PathVariable Long userId){
+		UserInfoVo userInfoVo = userInfoService.getUserInfo(userId);
+		return Result.ok(userInfoVo);
 	}
+
 
 }
 

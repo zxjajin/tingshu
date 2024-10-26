@@ -1,6 +1,7 @@
 package com.atguigu.tingshu.vo.user;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
 import java.util.Date;
@@ -16,6 +17,7 @@ public class UserInfoVo {
 	private String wxOpenId;
 
 	@Schema(description = "nickname")
+	@NotEmpty(message = "昵称不能为空")
 	private String nickname;
 
 	@Schema(description = "主播用户头像图片")

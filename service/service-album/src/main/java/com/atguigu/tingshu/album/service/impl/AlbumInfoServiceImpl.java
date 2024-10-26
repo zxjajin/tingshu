@@ -7,7 +7,9 @@ import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
+import com.atguigu.tingshu.common.constant.KafkaConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
+import com.atguigu.tingshu.common.service.KafkaService;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
@@ -40,6 +42,8 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     private AlbumStatMapper albumStatMapper;
     @Autowired
     private TrackInfoMapper trackInfoMapper;
+    @Autowired
+    private KafkaService kafkaService;
 
     /**
      * 新增专辑
@@ -75,6 +79,10 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_BROWSE);
         this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_COMMENT);
 
+        //同时将新上架状态公开的专辑存入ES 发送上架消息
+        if ("1".equals(albumInfo.getIsOpen())){
+            kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_UPPER,String.valueOf(albumInfo.getId()  ));
+        }
     }
 
     /**
@@ -135,6 +143,8 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         //4.根据专辑ID删除声音列表
         trackInfoMapper.delete(new LambdaQueryWrapper<TrackInfo>()
                 .eq(TrackInfo::getAlbumId, id));
+        //TODO 同步删除索引库中专辑文档
+        kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_LOWER, id.toString());
     }
 
     /**
@@ -188,6 +198,12 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
                 albumAttributeValue.setAlbumId(id);
                 albumAttributeValueMapper.insert(albumAttributeValue);
             });
+        }
+        //TODO如果是开放专辑自动将专辑同步到ES索引库中
+        if ("1".equals(albumInfo.getIsOpen())) {
+            kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_UPPER, albumInfo.getId().toString());
+        } else {
+            kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_LOWER, albumInfo.getId().toString());
         }
     }
 
