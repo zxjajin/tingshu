@@ -74,7 +74,11 @@ public class TrackInfoApiController {
 		Long userId = AuthContextHolder.getUserId();
 		trackInfoQuery.setUserId(userId);
 		Page<TrackListVo> listVoPage = new Page<>(page, limit);
+		long l = System.currentTimeMillis();
+		log.info("{}",l);
 		listVoPage = trackInfoService.findUserTrackPage(listVoPage,trackInfoQuery);
+		log.info("{}",System.currentTimeMillis());
+		log.info("花费时间{}",System.currentTimeMillis()-l);
 		return Result.ok(listVoPage);
 	}
 

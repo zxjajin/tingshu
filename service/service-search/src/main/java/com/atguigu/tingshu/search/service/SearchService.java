@@ -1,5 +1,11 @@
 package com.atguigu.tingshu.search.service;
 
+import co.elastic.clients.elasticsearch.core.SearchRequest;
+import co.elastic.clients.elasticsearch.core.SearchResponse;
+import com.atguigu.tingshu.model.search.AlbumInfoIndex;
+import com.atguigu.tingshu.query.search.AlbumIndexQuery;
+import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
+
 public interface SearchService {
 
 
@@ -14,4 +20,16 @@ public interface SearchService {
      * @param albumId
      */
     void lowerAlbum(Long albumId);
+
+    /**
+     * 根据关键字查询
+     * @param queryVo
+     * @return
+     */
+    AlbumSearchResponseVo search(AlbumIndexQuery queryVo);
+
+    SearchRequest buildDSL(AlbumIndexQuery queryVo);
+
+
+    AlbumSearchResponseVo parseResult(SearchResponse<AlbumInfoIndex> response, AlbumIndexQuery queryVo);
 }
