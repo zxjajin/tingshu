@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 @Tag(name = "搜索专辑管理")
 @RestController
@@ -56,6 +58,18 @@ public class SearchApiController {
         //  调用服务层方法.
         AlbumSearchResponseVo albumSearchResponseVo = searchService.search(queryVo);
         return Result.ok(albumSearchResponseVo);
+    }
+
+    /**
+     * 查询分类下热门专辑
+     * @param category1Id
+     * @return
+     */
+    @Operation(summary = "查询分类下热门专辑")
+    @GetMapping("/albumInfo/channel/{category1Id}")
+    public Result<List<Map<String, Object>>> getChannel(@PathVariable Long category1Id) {
+        List<Map<String, Object>> list = searchService.getTop6BaseCategory3(category1Id);
+        return Result.ok(list);
     }
 
 }

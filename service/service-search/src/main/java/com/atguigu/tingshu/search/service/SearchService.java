@@ -6,6 +6,9 @@ import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.query.search.AlbumIndexQuery;
 import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 
+import java.util.List;
+import java.util.Map;
+
 public interface SearchService {
 
 
@@ -32,4 +35,6 @@ public interface SearchService {
 
 
     AlbumSearchResponseVo parseResult(SearchResponse<AlbumInfoIndex> response, AlbumIndexQuery queryVo);
+
+    List<Map<String, Object>> getTop6BaseCategory3(Long category1Id);
 }
