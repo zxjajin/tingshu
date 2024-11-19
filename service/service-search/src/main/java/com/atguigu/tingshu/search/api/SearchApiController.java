@@ -24,6 +24,7 @@ public class SearchApiController {
 
     /**
      * 上架专辑-该接口仅用于测试
+     *
      * @param albumId
      * @return
      */
@@ -36,6 +37,7 @@ public class SearchApiController {
 
     /**
      * 下架专辑
+     *
      * @param albumId
      * @return
      */
@@ -48,6 +50,7 @@ public class SearchApiController {
 
     /**
      * 根据关键词检索
+     *
      * @param queryVo
      * @return
      * @throws IOException
@@ -62,6 +65,7 @@ public class SearchApiController {
 
     /**
      * 查询分类下热门专辑
+     *
      * @param category1Id
      * @return
      */
@@ -69,6 +73,19 @@ public class SearchApiController {
     @GetMapping("/albumInfo/channel/{category1Id}")
     public Result<List<Map<String, Object>>> getChannel(@PathVariable Long category1Id) {
         List<Map<String, Object>> list = searchService.getTop6BaseCategory3(category1Id);
+        return Result.ok(list);
+    }
+
+    /**
+     * 关键字自动补全
+     *
+     * @param keyword
+     * @return
+     */
+    @Operation(summary = "关键字自动补全")
+    @GetMapping("/albumInfo/completeSuggest/{keyword}")
+    public Result<List<String>> completeSuggest(@PathVariable String keyword) {
+        List<String> list = searchService.completeSuggest(keyword);
         return Result.ok(list);
     }
 
