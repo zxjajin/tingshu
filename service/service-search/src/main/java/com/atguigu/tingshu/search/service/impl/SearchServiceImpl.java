@@ -450,7 +450,10 @@ public class SearchServiceImpl implements SearchService {
                     }
                 }
             }
-            return new ArrayList<>(titleSet).subList(0, 10);
+            if (titleSet.size() > 10) {
+                return new ArrayList<>(titleSet).subList(0, 10);
+            }
+            return new ArrayList<>(titleSet);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
