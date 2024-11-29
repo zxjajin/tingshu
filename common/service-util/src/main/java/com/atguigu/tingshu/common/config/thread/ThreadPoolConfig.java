@@ -1,4 +1,4 @@
-package com.atguigu.tingshu.search.thread;
+package com.atguigu.tingshu.common.config.thread;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

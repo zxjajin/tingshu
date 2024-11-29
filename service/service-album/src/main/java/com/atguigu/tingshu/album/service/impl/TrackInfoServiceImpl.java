@@ -13,9 +13,12 @@ import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.album.TrackStat;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.user.client.UserFeignClient;
+import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
+import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -30,8 +33,11 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -48,6 +54,8 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
     private VodConstantProperties properties;
     @Autowired
     private VodService vodService;
+    @Autowired
+    private UserFeignClient userFeignClient;
     /**
      * 上传声音
      * @param file
@@ -185,5 +193,86 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         //6.删除云点播声音文件
         vodService.deleteMedia(trackInfo.getMediaFileId());
         //7. 删除声音封面
+    }
+
+    @Override
+    public Page<AlbumTrackListVo> getUserAlbumTrackPage(Page<AlbumTrackListVo> pageInfo, Long userId, Long albumId) {
+        //1.根据专辑ID分页查询声音列表-（包含声音统计信息）
+        pageInfo = trackInfoMapper.getUserAlbumTrackPage(pageInfo, albumId);
+        List<AlbumTrackListVo> trackList = pageInfo.getRecords();
+        // TODO 当前页声音付费标识业务处理 关键：找出声音需要付费情况处理
+        //2.根据专辑ID查询专辑信息-得到专辑付费类型以及免费试听集数（VIP免费或者付费才有）
+        AlbumInfo albumInfo = albumInfoMapper.getAlbumInfo(albumId);
+        //2.1获取专辑付费类型 0101-免费、0102-vip免费、0103-付费
+        String payType = albumInfo.getPayType();
+        //3.用户未登录
+        if(userId==null){
+            //3.1 如果不是免费类型
+            if(!payType.equals(SystemConstant.ALBUM_PAY_TYPE_FREE)){
+                //方式一
+                 trackList.stream().map(track -> {
+                    if (track.getOrderNum() > albumInfo.getTracksForFree()) {
+                        track.setIsShowPaidMark(true);
+                    }
+                    return track;
+                }).collect(Collectors.toList());
+                 //方式二
+//                 trackList.stream().filter(trackInfo -> {
+//                     return trackInfo.getOrderNum() > albumInfo.getTracksForFree();
+//                 }).collect(Collectors.toList()).stream().forEach(trackInfo -> {
+//                     trackInfo.setIsShowPaidMark(true);
+//                 });
+
+            }
+        }else {
+            //4.用户已登录  如果登录为普通用户或VIP过期了->未购买专辑未购买相关声音，将声音设置为付费标识；付费的专辑->未购买相关专辑或相关声音，将声音设置为付费
+            //4.1 远程调用用户微服务获取用户信息（VIP状态）
+            UserInfoVo userInfoVo = userFeignClient.getUserInfoVoByUserId(userId).getData();
+            //声明变量是否需要购买
+            boolean isNeedPay = false;
+            //4.2 付费类型：VIP免费-->普通用户或者VIP过期 进一步查看用户是否购买过专辑或者声音
+            if (SystemConstant.ALBUM_PAY_TYPE_VIPFREE.equals(payType)) {
+                if (userInfoVo.getIsVip().intValue() == 0) {
+                    //普通用户
+                    isNeedPay = true;
+                }
+                if (userInfoVo.getIsVip().intValue() == 1 && userInfoVo.getVipExpireTime().before(new Date())) {
+                    //VIP会员 会员过期- 会员到期时间 在 当前时间之前  -- 后期会有延迟任务更新会员过期时间
+                    isNeedPay = true;
+                }
+            } else if (SystemConstant.ALBUM_PAY_TYPE_REQUIRE.equals(payType)) {
+                //4.3 付费类型：付费-->通用户或者VIP,进一步查看用户是否购买过专辑或者声音
+                isNeedPay = true;
+            }
+
+
+            //5.统一处理需要购买情况：如果用户未购买专辑或者声音，将声音付费标识改为：true
+            if (isNeedPay) {
+                //5.1 得到当前页中声音列表--需要将免费试听集数过滤掉
+                List<AlbumTrackListVo> trackListVoList = trackList.stream().filter(trackInfo -> {
+                    //将试听的集数过滤掉
+                    return trackInfo.getOrderNum() > albumInfo.getTracksForFree();
+                }).collect(Collectors.toList());
+
+                //需要进一步验证用户购买情况声音ID
+                List<Long> trackIdList = trackListVoList.stream().map(AlbumTrackListVo::getTrackId).collect(Collectors.toList());
+
+                //5.2 远程调用用户微服务-查询当前页中声音列表购买情况Map<声音ID，购买状态>
+                Map<Long, Integer> buyStatusMap = userFeignClient.userIsPaidTrackList(userId, albumId, trackIdList).getData();
+
+                //5.3 如果当前页中声音未购买 将指定声音付费标识改为：true
+                for (AlbumTrackListVo albumTrackListVo : trackListVoList) {
+                    //获取声音购买结果
+                    Integer isBuy = buyStatusMap.get(albumTrackListVo.getTrackId());
+                    if (isBuy == 0) {
+                        //说明当前用户未购买该专辑或者该声音
+                        albumTrackListVo.setIsShowPaidMark(true);
+                    }
+                }
+            }
+        }
+
+        //4.用户登录
+        return pageInfo;
     }
 }

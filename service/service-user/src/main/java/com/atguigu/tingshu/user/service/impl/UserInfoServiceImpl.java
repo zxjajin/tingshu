@@ -8,7 +8,11 @@ import com.atguigu.tingshu.common.constant.KafkaConstant;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.service.KafkaService;
 import com.atguigu.tingshu.model.user.UserInfo;
+import com.atguigu.tingshu.model.user.UserPaidAlbum;
+import com.atguigu.tingshu.model.user.UserPaidTrack;
 import com.atguigu.tingshu.user.mapper.UserInfoMapper;
+import com.atguigu.tingshu.user.mapper.UserPaidAlbumMapper;
+import com.atguigu.tingshu.user.mapper.UserPaidTrackMapper;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -20,8 +24,10 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -39,6 +45,12 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
     @Autowired
     private KafkaService kafkaService;
+
+    @Autowired
+    private UserPaidAlbumMapper userPaidAlbumMapper;
+
+    @Autowired
+    private UserPaidTrackMapper userPaidTrackMapper;
 
     /**
      * 采用微信JavaSDK进行微信登录
@@ -116,5 +128,37 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
         userInfo.setNickname(userInfoVo.getNickname());
         userInfo.setAvatarUrl(userInfoVo.getAvatarUrl());
         userInfoMapper.updateById(userInfo);
+    }
+    /**
+     * 获取专辑声音列表某页中，用户对于声音付费情况
+     * @param userId 用户ID
+     * @param albumId 专辑ID
+     * @param trackIdList 需要判断购买请求声音ID集合（从用户查询专辑声音分页）
+     * @return
+     */
+    @Override
+    public Map<Long, Integer> userIsPaidTrackList(Long userId, Long albumId, List<Long> trackIdList) {
+        //1.根据用户ID和专辑ID查询用户购买专辑列表，如果有记录将trackIDList购买情况返回1
+        LambdaQueryWrapper<UserPaidAlbum> albumLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        albumLambdaQueryWrapper.eq(UserPaidAlbum::getUserId, userId).eq(UserPaidAlbum::getAlbumId, albumId);
+        List<UserPaidAlbum> albumList = userPaidAlbumMapper.selectList(albumLambdaQueryWrapper);
+        if (albumList != null && albumList.size() > 0){
+            return  trackIdList.stream().collect(Collectors.toMap(trackId -> trackId, trackId -> 1));
+        }
+        //2.根据用户ID和专辑ID和声音列表查询用户购买专辑列表，判断哪些声音被购买，哪些没有被购买
+        LambdaQueryWrapper<UserPaidTrack> trackLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        trackLambdaQueryWrapper.eq(UserPaidTrack::getUserId, userId).in(UserPaidTrack::getTrackId, trackIdList);
+        List<UserPaidTrack> userPaidTrackList = userPaidTrackMapper.selectList(trackLambdaQueryWrapper);
+        if (userPaidTrackList != null && userPaidTrackList.size() > 0){
+            Map<Long, Integer> UserPaidTrackMap = userPaidTrackList.stream().collect(Collectors.toMap(userPaidTrack -> userPaidTrack.getTrackId(), userPaidTrack -> 1));
+            for (Long trackId : trackIdList) {
+                Integer status = UserPaidTrackMap.get(trackId);
+                if(status == null){
+                    UserPaidTrackMap.put(trackId, 0);
+                }
+            }
+            return UserPaidTrackMap;
+        }
+        return  trackIdList.stream().collect(Collectors.toMap(trackId -> trackId, trackId -> 0));
     }
 }

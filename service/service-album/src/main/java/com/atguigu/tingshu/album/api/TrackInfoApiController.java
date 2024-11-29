@@ -6,6 +6,7 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -118,6 +119,23 @@ public class TrackInfoApiController {
 		return Result.ok();
 	}
 
+	/**
+	 * @param albumId
+	 * @param page
+	 * @param limit
+	 * @return
+	 */
+	@GuiguLogin(required = false) //如果登录就会获取到用户ID
+	@Operation(summary = "查询当前用户查看专辑声音分页列表")
+	@GetMapping("/trackInfo/findAlbumTrackPage/{albumId}/{page}/{limit}")
+	public Result<Page<AlbumTrackListVo>> getUserAlbumTrackPage(@PathVariable Long albumId, @PathVariable Integer page, @PathVariable Integer limit) {
+		//1.获取用户ID（可以有，可能没有）
+		Long userId = AuthContextHolder.getUserId();
+		//2.构建MP分页对象
+		Page<AlbumTrackListVo> pageInfo = new Page<>(page, limit);
+		pageInfo = trackInfoService.getUserAlbumTrackPage(pageInfo, userId, albumId);
+		return Result.ok(pageInfo);
+	}
 
 }
 
