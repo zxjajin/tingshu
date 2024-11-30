@@ -3,6 +3,7 @@ package com.atguigu.tingshu.album.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
+import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.mapper.TrackStatMapper;
 import com.atguigu.tingshu.album.service.TrackInfoService;
@@ -56,6 +57,8 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
     private VodService vodService;
     @Autowired
     private UserFeignClient userFeignClient;
+    @Autowired
+    private AlbumStatMapper albumStatMapper;
     /**
      * 上传声音
      * @param file
@@ -274,5 +277,30 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
         //4.用户登录
         return pageInfo;
+    }
+
+    /**
+     * 更新声音统计信息
+     *
+     * @param albumId  专辑ID
+     * @param trackId  声音ID
+     * @param statType 统计类型
+     * @param count    数量
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateStat(Long albumId, Long trackId, String statType, Integer count) {
+        //1.更新声音统计信息
+        trackStatMapper.updateStat(trackId, statType, count);
+
+        //2.更新专辑统计信息（如果是声音播放量或者声音评论量同步修改专辑统计信息）
+        if (SystemConstant.TRACK_STAT_PLAY.equals(statType)) {
+            //TODO 主要要将播放的统计类型 改为 声音的统计类型 “0401”
+            albumStatMapper.updateStat(albumId, SystemConstant.ALBUM_STAT_PLAY, count);
+        }
+        if(SystemConstant.TRACK_STAT_COMMENT.equals(statType)){
+            //TODO 主要要将播放的统计类型 改为 声音的统计类型 “0404”
+            albumStatMapper.updateStat(albumId, SystemConstant.ALBUM_STAT_COMMENT, count);
+        }
     }
 }

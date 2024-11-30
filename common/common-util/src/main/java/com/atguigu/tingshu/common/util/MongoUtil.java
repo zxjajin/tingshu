@@ -13,7 +13,6 @@ public class MongoUtil {
         COMMENT(100,"comment"),
         COMMENT_PRAISE(100,"commentPraise"),
         ;
-
         private Integer partition;
         private String collectionPrefix;
 

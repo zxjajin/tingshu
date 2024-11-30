@@ -42,4 +42,6 @@ public class RedisConstant {
 
     public static final String RANKING_KEY_PREFIX = "ranking:";
     public static final String ALBUM_STAT_ENDTIME = "album:stat:endTime";
+    public static final String USER_TRACK_REPEAT_STAT_PREFIX = "user:track:";
+    public static final String BUSINESS_PREFIX = "biz:";
 }
