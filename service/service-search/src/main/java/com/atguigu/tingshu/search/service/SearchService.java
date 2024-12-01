@@ -5,6 +5,7 @@ import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.SuggestIndex;
 import com.atguigu.tingshu.query.search.AlbumIndexQuery;
+import com.atguigu.tingshu.vo.search.AlbumInfoIndexVo;
 import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 
 import java.util.List;
@@ -60,4 +61,18 @@ public interface SearchService {
      * @return
      */
     List<String> parseSugggestResult(SearchResponse<SuggestIndex> searchResponse, String suggestName);
+
+    /**
+     * 更新排行数据,从ES中获取不同分类下不同排行列表，存入Redis中hash
+     *
+     * @return
+     */
+    void updateLatelyAlbumRanking();
+    /**
+     * 获取排行榜
+     * @param category1Id
+     * @param dimension
+     * @return
+     */
+    List<AlbumInfoIndexVo> findRankingList(Long category1Id, String dimension);
 }

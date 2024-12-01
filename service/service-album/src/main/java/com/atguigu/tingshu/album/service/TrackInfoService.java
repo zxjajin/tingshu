@@ -5,6 +5,7 @@ import com.atguigu.tingshu.query.album.TrackInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
+import com.atguigu.tingshu.vo.album.TrackStatVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,6 +16,7 @@ public interface TrackInfoService extends IService<TrackInfo> {
 
     /**
      * 上传声音
+     *
      * @param file
      * @return
      */
@@ -22,19 +24,22 @@ public interface TrackInfoService extends IService<TrackInfo> {
 
     /**
      * 保存声音信息
+     *
      * @param trackInfoVo
      * @return
      */
-    void saveTrackInfo(Long userId,TrackInfoVo trackInfoVo);
+    void saveTrackInfo(Long userId, TrackInfoVo trackInfoVo);
 
     /**
      * 更新声音统计信息
+     *
      * @param statType
      */
-     void saveTrackStat(Long trackId,String statType);
+    void saveTrackStat(Long trackId, String statType);
 
     /**
      * 获取当前用户声音分页列表
+     *
      * @param listVoPage
      * @param trackInfoQuery
      * @return
@@ -43,6 +48,7 @@ public interface TrackInfoService extends IService<TrackInfo> {
 
     /**
      * 修改声音信息
+     *
      * @param id
      * @param trackInfoVo
      */
@@ -50,11 +56,14 @@ public interface TrackInfoService extends IService<TrackInfo> {
 
     /**
      * 删除声音信息
+     *
      * @param id
      */
     void removeTrackInfo(Long id);
+
     /**
      * 根据用户登录情况，查询当前专辑某页中声音列表付费情况
+     *
      * @param pageInfo
      * @param userId
      * @param albumId
@@ -71,4 +80,12 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @param count
      */
     void updateStat(Long albumId, Long trackId, String statType, Integer count);
+
+    /**
+     * 根据声音ID，查询声音统计信息
+     *
+     * @param trackId
+     * @return
+     */
+    TrackStatVo getTrackStatVo(Long trackId);
 }

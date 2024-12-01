@@ -4,6 +4,7 @@ import com.atguigu.tingshu.common.login.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.user.service.UserListenProcessService;
+import com.atguigu.tingshu.vo.user.UserLastListenVo;
 import com.atguigu.tingshu.vo.user.UserListenProcessVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -46,6 +47,19 @@ public class UserListenProcessApiController {
 	public Result updateListenProcess(@RequestBody UserListenProcessVo userListenProcessVo) {
 		userListenProcessService.updateListenProcess(userListenProcessVo);
 		return Result.ok();
+	}
+
+	/**
+	 * 获取用户最近一次播放记录
+	 * @return
+	 */
+	@Operation(summary = "获取用户最近一次播放记录")
+	@GuiguLogin
+	@GetMapping("/userListenProcess/getLatelyTrack")
+	public Result<UserLastListenVo> getLatelyTrack(){
+		Long userId = AuthContextHolder.getUserId();
+		UserLastListenVo userLastListenVo = userListenProcessService.getLatelyTrack(userId);
+		return Result.ok(userLastListenVo);
 	}
 }
 

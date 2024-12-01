@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.impl.AlbumInfoDegradeFeignClient;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.vo.album.AlbumStatVo;
@@ -59,4 +60,11 @@ public interface AlbumInfoFeignClient {
      */
     @GetMapping("/albumInfo/getAlbumStatVo/{albumId}")
     public Result<AlbumStatVo> getAlbumStatVo(@PathVariable Long albumId);
+
+    /**
+     * 查询所有一级分类列表
+     * @return
+     */
+    @GetMapping("/category/findAllCategory1")
+    public Result<List<BaseCategory1>> getAllCategory1();
 }

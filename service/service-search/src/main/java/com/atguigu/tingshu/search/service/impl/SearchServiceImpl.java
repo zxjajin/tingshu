@@ -19,10 +19,8 @@ import co.elastic.clients.elasticsearch.core.search.Suggestion;
 import co.elastic.clients.json.JsonData;
 import com.alibaba.fastjson.JSON;
 import com.atguigu.tingshu.album.AlbumInfoFeignClient;
-import com.atguigu.tingshu.model.album.AlbumAttributeValue;
-import com.atguigu.tingshu.model.album.AlbumInfo;
-import com.atguigu.tingshu.model.album.BaseCategory3;
-import com.atguigu.tingshu.model.album.BaseCategoryView;
+import com.atguigu.tingshu.common.constant.RedisConstant;
+import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.AttributeValueIndex;
 import com.atguigu.tingshu.model.search.SuggestIndex;
@@ -38,6 +36,8 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.elasticsearch.core.suggest.Completion;
+import org.springframework.data.redis.core.ReactiveRedisOperations;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -65,6 +65,10 @@ public class SearchServiceImpl implements SearchService {
     private ThreadPoolExecutor threadPoolExecutor;
     @Autowired
     private SuggestIndexRepository suggestIndexRepository;
+    @Autowired
+    private RedisTemplate redisTemplate;
+    @Autowired
+    private AlbumInfoFeignClient albumFeignClient;
 
     //专辑索引库名称
     private static final String INDEX_NAME = "albuminfo";
@@ -482,4 +486,74 @@ public class SearchServiceImpl implements SearchService {
         }
         return list;
     }
+
+    /**
+     * 更新排行数据,从ES中获取不同分类下不同排行列表，存入Redis中hash
+     *
+     * @return
+     */
+    @Override
+    public void updateLatelyAlbumRanking() {
+        try {
+            //1.远程调用专辑服务获取一级分类列表
+            List<BaseCategory1> baseCategory1List = albumFeignClient.getAllCategory1().getData();
+            Assert.notNull(baseCategory1List, "1级分类列表为空");
+
+            List<Long> category1IdList = baseCategory1List.stream().map(BaseCategory1::getId).collect(Collectors.toList());
+
+            //2.循环一级分类列表，根据一级分类ID，以及当前分类下：固定5中排序方式查询ES中专辑列表；将不同排行数据存入Redis
+            for (Long baseCategory1Id : category1IdList) {
+                //2.0 声明当前分类热度数据hash结构的key
+                String rankingKey = RedisConstant.RANKING_KEY_PREFIX + baseCategory1Id;
+                //2.1 构建排序字段数组（热度、播放量、订阅量、购买量、评论量）
+                String[] rankingDimensionArray = new String[]{"hotScore", "playStatNum", "subscribeStatNum", "buyStatNum", "commentStatNum"};
+
+                //2.2 循环排序字段数组-发起ES检索请求
+                for (String dimension : rankingDimensionArray) {
+                    SearchResponse<AlbumInfoIndex> searchResponse = elasticsearchClient.search(
+                            s -> s.index(INDEX_NAME)
+                                    .query(q -> q.term(t -> t.field("category1Id").value(baseCategory1Id)))
+                                    .sort(sort -> sort.field(f -> f.field(dimension).order(SortOrder.Desc)))
+                                    .source(source -> source.filter(f -> f.excludes("attributeValueIndexList",
+                                            "hotScore",
+                                            "category1Id",
+                                            "category2Id",
+                                            "category3Id")))
+                            , AlbumInfoIndex.class);
+                    //2.3 解析ES命中不同排行数据
+                    List<Hit<AlbumInfoIndex>> hits = searchResponse.hits().hits();
+                    if (CollectionUtil.isNotEmpty(hits)) {
+                        List<AlbumInfoIndex> albumInfoIndexList = hits.stream().map(hit -> hit.source()).collect(Collectors.toList());
+                        //2.4 将数据存入Redis-Hash结构中
+                        redisTemplate.opsForHash().put(rankingKey, dimension, albumInfoIndexList);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("[专辑]热门检索异常：{}", e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+public List<AlbumInfoIndexVo> findRankingList(Long category1Id, String dimension) {
+    if (category1Id == null || dimension == null) {
+        throw new IllegalArgumentException("category1Id and dimension cannot be null");
+    }
+
+    String rankingKey = RedisConstant.RANKING_KEY_PREFIX + category1Id;
+    try {
+        Object result = redisTemplate.opsForHash().get(rankingKey, dimension);
+        if (result instanceof List<?>) {
+            return (List<AlbumInfoIndexVo>) result;
+        } else {
+            return Collections.emptyList();
+        }
+    } catch (Exception e) {
+        // 处理 Redis 操作异常
+        log.error("Error occurred while fetching ranking list from Redis", e);
+        throw new RuntimeException(e);
+    }
+}
+
 }

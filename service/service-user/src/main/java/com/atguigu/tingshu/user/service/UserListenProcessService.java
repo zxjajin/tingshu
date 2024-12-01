@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.user.service;
 
+import com.atguigu.tingshu.vo.user.UserLastListenVo;
 import com.atguigu.tingshu.vo.user.UserListenProcessVo;
 
 import java.math.BigDecimal;
@@ -20,4 +21,9 @@ public interface UserListenProcessService {
      * @return
      */
     void updateListenProcess(UserListenProcessVo userListenProcessVo);
+    /**
+     * 获取用户最近一次播放记录
+     * @return
+     */
+    UserLastListenVo getLatelyTrack(Long userId);
 }
