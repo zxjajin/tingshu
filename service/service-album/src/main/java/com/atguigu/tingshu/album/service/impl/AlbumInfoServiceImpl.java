@@ -9,6 +9,7 @@ import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
+import com.atguigu.tingshu.common.cache.GuiGuCache;
 import com.atguigu.tingshu.common.constant.KafkaConstant;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
@@ -198,7 +199,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 //                        return albumInfo;
 //                    }
 //                    //3.2 如果有数据，设置缓存过期时间，返回数据
-//                    long ttl = RandomUtil.randomLong(500, 2000);
+//                    long ttl = RandomUtil.randomLong(500, 3600);
 //                    redisTemplate.opsForValue().set(datakey,albumInfo, RedisConstant.ALBUM_TIMEOUT+ttl, TimeUnit.SECONDS);
 //                    return albumInfo;
 //                } finally {
@@ -256,7 +257,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
                     return albumInfo;
                 }
                 //3.2 如果有数据，设置缓存过期时间，返回数据
-                long ttl = RandomUtil.randomLong(500, 2000);
+                long ttl = RandomUtil.randomLong(500, 3600);
                 redisTemplate.opsForValue().set(dataKey, albumInfo, RedisConstant.ALBUM_TIMEOUT + ttl, TimeUnit.SECONDS);
                 return albumInfo;
             } finally {
@@ -276,6 +277,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @param id
      * @return
      */
+    @GuiGuCache(prefix = RedisConstant.ALBUM_INFO_PREFIX)
     @Override
     public AlbumInfo getAlbumInfoFromDB(Long id) {
         //方式一 查询专辑信息 再查询属性关联表进行封装
@@ -352,6 +354,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @param albumId
      * @return
      */
+    @GuiGuCache(prefix = "albumstat")
     @Override
     public AlbumStatVo getAlbumStatVo(Long albumId) {
         return albumInfoMapper.getAlbumStatVo(albumId);

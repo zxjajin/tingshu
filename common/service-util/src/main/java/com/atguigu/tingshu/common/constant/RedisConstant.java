@@ -21,6 +21,7 @@ public class RedisConstant {
 
     public static final String CACHE_INFO_PREFIX = "cache:info:";
     public static final String CACHE_LOCK_SUFFIX = "cache:lock:";
+    public static final String LOCK_SUFFIX = ":lock";
 
     //单位：秒
     //单位：秒 尝试获取锁的最大等待时间
