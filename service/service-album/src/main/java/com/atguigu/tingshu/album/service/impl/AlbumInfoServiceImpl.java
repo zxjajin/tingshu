@@ -2,12 +2,15 @@ package com.atguigu.tingshu.album.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.RandomUtil;
 import com.atguigu.tingshu.album.mapper.AlbumAttributeValueMapper;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.constant.KafkaConstant;
+import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.service.KafkaService;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
@@ -25,10 +28,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -45,6 +52,8 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     private TrackInfoMapper trackInfoMapper;
     @Autowired
     private KafkaService kafkaService;
+    @Autowired
+    private RedisTemplate redisTemplate;
 
     /**
      * 新增专辑
@@ -148,13 +157,78 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_LOWER, id.toString());
     }
 
+
+
     /**
+     * 先采用SpringDataRedis分布式锁 解决缓存击穿
      * 根据ID查询专辑信息
      * @param id
      * @return
      */
     @Override
     public AlbumInfo getAlbumInfo(Long id) {
+        try {
+            String datakey = RedisConstant.ALBUM_INFO_PREFIX + id;
+            String lockKey = RedisConstant.ALBUM_LOCK_SUFFIX + id;
+            String lockValue = IdUtil.fastSimpleUUID();
+            //1.1从缓存获取数据
+            AlbumInfo albumInfo = (AlbumInfo) redisTemplate.opsForValue().get(datakey);
+            //1.2如果缓存中有数据，直接返回
+            if (albumInfo != null){
+                return albumInfo;
+            }
+            //2.如果缓存中没有数据，分布式锁,从数据库查询，然后放入缓存中，返回数据
+            //2.1 获取锁
+            Boolean flag = redisTemplate.opsForValue().setIfAbsent(lockKey, lockValue, RedisConstant.ALBUM_LOCK_EXPIRE_PX2, TimeUnit.SECONDS);
+            //2.2 获得锁成功
+            if (flag){
+                try {
+                    //3. 查询数据库
+                    albumInfo = this.getAlbumInfoFromDB(id);
+                    //3.1 如果没有数据,设置较短缓存过期时间，返回空数据
+                    if(albumInfo == null){
+                        redisTemplate.opsForValue().set(datakey,null, RedisConstant.ALBUM_TEMPORARY_TIMEOUT, TimeUnit.SECONDS);
+                        return albumInfo;
+                    }
+                    //3.2 如果有数据，设置缓存过期时间，返回数据
+                    long ttl = RandomUtil.randomLong(500, 2000);
+                    redisTemplate.opsForValue().set(datakey,albumInfo, RedisConstant.ALBUM_TIMEOUT+ttl, TimeUnit.SECONDS);
+                    return albumInfo;
+                } finally {
+                //4. 释放锁,使用rua脚本
+                    DefaultRedisScript<Long> redisScript = new DefaultRedisScript<>();
+    //            //4.1设置脚本文本
+                String text = "if redis.call(\"get\",KEYS[1]) == ARGV[1]\n" +
+                        "then\n" +
+                        "    return redis.call(\"del\",KEYS[1])\n" +
+                        "else\n" +
+                        "    return 0\n" +
+                        "end";
+                    redisScript.setScriptText(text);
+                    redisScript.setResultType(Long.class);
+                    redisTemplate.execute(redisScript, Arrays.asList(lockKey), lockValue);
+                }
+
+            }else{
+            //2.3 获得锁失败，回旋
+                Thread.sleep(200);
+                return this.getAlbumInfo(id);
+            }
+        } catch (Exception e) {
+           log.error("[专辑服务]查询专辑信息异常：{}", e);
+            //兜底处理，查询数据库返回业务数据
+            return this.getAlbumInfoFromDB(id);
+        }
+
+    }
+
+    /**
+     * 根据ID查询专辑信息
+     * @param id
+     * @return
+     */
+    @Override
+    public AlbumInfo getAlbumInfoFromDB(Long id) {
         //方式一 查询专辑信息 再查询属性关联表进行封装
 //        AlbumInfo albumInfo = this.getById(id);
 //        List<AlbumAttributeValue> attributeValueList = albumAttributeValueMapper.selectList(new LambdaQueryWrapper<AlbumAttributeValue>()

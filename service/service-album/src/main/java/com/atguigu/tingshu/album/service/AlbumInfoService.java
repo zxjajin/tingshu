@@ -51,6 +51,7 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @return
      */
     AlbumInfo getAlbumInfo(Long id);
+    AlbumInfo getAlbumInfoFromDB(Long id);
 
     /**
      * 专辑修改
