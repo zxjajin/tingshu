@@ -27,6 +27,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -54,10 +56,13 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     private KafkaService kafkaService;
     @Autowired
     private RedisTemplate redisTemplate;
+    @Autowired
+    private RedissonClient redissonClient;
 
     /**
      * 新增专辑
      * TODO必须登录才能新增专辑
+     *
      * @return
      */
     @Transactional
@@ -90,8 +95,8 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         this.saveAlbumStat(albumInfoId, SystemConstant.ALBUM_STAT_COMMENT);
 
         //同时将新上架状态公开的专辑存入ES 发送上架消息
-        if ("1".equals(albumInfo.getIsOpen())){
-            kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_UPPER,String.valueOf(albumInfo.getId()  ));
+        if ("1".equals(albumInfo.getIsOpen())) {
+            kafkaService.sendMessage(KafkaConstant.QUEUE_ALBUM_UPPER, String.valueOf(albumInfo.getId()));
         }
     }
 
@@ -112,8 +117,9 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
     /**
      * 查询用户专辑列表
+     *
      * @param pageinfo 分页信息
-     * @param query 查询条件
+     * @param query    查询条件
      * @return
      */
     @Override
@@ -131,6 +137,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * 2.删除专辑属性关联表
      * 3.删除专辑统计表
      * 4.删除专辑音频表
+     *
      * @param id 专辑ID
      */
     @Transactional(rollbackFor = Exception.class)
@@ -158,72 +165,114 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
 
-
     /**
      * 先采用SpringDataRedis分布式锁 解决缓存击穿
      * 根据ID查询专辑信息
+     *
      * @param id
      * @return
      */
+//    @Override
+//    public AlbumInfo getAlbumInfo(Long id) {
+//        try {
+//            String datakey = RedisConstant.ALBUM_INFO_PREFIX + id;
+//            String lockKey = RedisConstant.ALBUM_LOCK_SUFFIX + id;
+//            String lockValue = IdUtil.fastSimpleUUID();
+//            //1.1从缓存获取数据
+//            AlbumInfo albumInfo = (AlbumInfo) redisTemplate.opsForValue().get(datakey);
+//            //1.2如果缓存中有数据，直接返回
+//            if (albumInfo != null){
+//                return albumInfo;
+//            }
+//            //2.如果缓存中没有数据，分布式锁,从数据库查询，然后放入缓存中，返回数据
+//            //2.1 获取锁
+//            Boolean flag = redisTemplate.opsForValue().setIfAbsent(lockKey, lockValue, RedisConstant.ALBUM_LOCK_EXPIRE_PX2, TimeUnit.SECONDS);
+//            //2.2 获得锁成功
+//            if (flag){
+//                try {
+//                    //3. 查询数据库
+//                    albumInfo = this.getAlbumInfoFromDB(id);
+//                    //3.1 如果没有数据,设置较短缓存过期时间，返回空数据
+//                    if(albumInfo == null){
+//                        redisTemplate.opsForValue().set(datakey,null, RedisConstant.ALBUM_TEMPORARY_TIMEOUT, TimeUnit.SECONDS);
+//                        return albumInfo;
+//                    }
+//                    //3.2 如果有数据，设置缓存过期时间，返回数据
+//                    long ttl = RandomUtil.randomLong(500, 2000);
+//                    redisTemplate.opsForValue().set(datakey,albumInfo, RedisConstant.ALBUM_TIMEOUT+ttl, TimeUnit.SECONDS);
+//                    return albumInfo;
+//                } finally {
+//                //4. 释放锁,使用rua脚本
+//                    DefaultRedisScript<Long> redisScript = new DefaultRedisScript<>();
+//    //            //4.1设置脚本文本
+//                String text = "if redis.call(\"get\",KEYS[1]) == ARGV[1]\n" +
+//                        "then\n" +
+//                        "    return redis.call(\"del\",KEYS[1])\n" +
+//                        "else\n" +
+//                        "    return 0\n" +
+//                        "end";
+//                    redisScript.setScriptText(text);
+//                    redisScript.setResultType(Long.class);
+//                    redisTemplate.execute(redisScript, Arrays.asList(lockKey), lockValue);
+//                }
+//
+//            }else{
+//            //2.3 获得锁失败，自旋
+//                Thread.sleep(200);
+//                return this.getAlbumInfo(id);
+//            }
+//        } catch (Exception e) {
+//           log.error("[专辑服务]查询专辑信息异常：{}", e);
+//            //兜底处理，查询数据库返回业务数据
+//            return this.getAlbumInfoFromDB(id);
+//        }
+//
+//    }
     @Override
     public AlbumInfo getAlbumInfo(Long id) {
         try {
-            String datakey = RedisConstant.ALBUM_INFO_PREFIX + id;
+            String dataKey = RedisConstant.ALBUM_INFO_PREFIX + id;
             String lockKey = RedisConstant.ALBUM_LOCK_SUFFIX + id;
-            String lockValue = IdUtil.fastSimpleUUID();
-            //1.1从缓存获取数据
-            AlbumInfo albumInfo = (AlbumInfo) redisTemplate.opsForValue().get(datakey);
-            //1.2如果缓存中有数据，直接返回
-            if (albumInfo != null){
+            //1.查询缓存
+            AlbumInfo albumInfo = (AlbumInfo) redisTemplate.opsForValue().get(dataKey);
+            if (albumInfo != null) {
                 return albumInfo;
             }
-            //2.如果缓存中没有数据，分布式锁,从数据库查询，然后放入缓存中，返回数据
-            //2.1 获取锁
-            Boolean flag = redisTemplate.opsForValue().setIfAbsent(lockKey, lockValue, RedisConstant.ALBUM_LOCK_EXPIRE_PX2, TimeUnit.SECONDS);
-            //2.2 获得锁成功
-            if (flag){
-                try {
-                    //3. 查询数据库
-                    albumInfo = this.getAlbumInfoFromDB(id);
-                    //3.1 如果没有数据,设置较短缓存过期时间，返回空数据
-                    if(albumInfo == null){
-                        redisTemplate.opsForValue().set(datakey,null, RedisConstant.ALBUM_TEMPORARY_TIMEOUT, TimeUnit.SECONDS);
-                        return albumInfo;
-                    }
-                    //3.2 如果有数据，设置缓存过期时间，返回数据
-                    long ttl = RandomUtil.randomLong(500, 2000);
-                    redisTemplate.opsForValue().set(datakey,albumInfo, RedisConstant.ALBUM_TIMEOUT+ttl, TimeUnit.SECONDS);
+            //2.没有缓存,开启分布式锁
+            RLock lock = redissonClient.getLock(lockKey);
+            //2.1开启锁
+            lock.lock();
+            //2.2重新查询缓存,如果有数据直接返回
+            try {
+                albumInfo = (AlbumInfo) redisTemplate.opsForValue().get(dataKey);
+                if (albumInfo != null) {
                     return albumInfo;
-                } finally {
-                //4. 释放锁,使用rua脚本
-                    DefaultRedisScript<Long> redisScript = new DefaultRedisScript<>();
-    //            //4.1设置脚本文本
-                String text = "if redis.call(\"get\",KEYS[1]) == ARGV[1]\n" +
-                        "then\n" +
-                        "    return redis.call(\"del\",KEYS[1])\n" +
-                        "else\n" +
-                        "    return 0\n" +
-                        "end";
-                    redisScript.setScriptText(text);
-                    redisScript.setResultType(Long.class);
-                    redisTemplate.execute(redisScript, Arrays.asList(lockKey), lockValue);
                 }
-
-            }else{
-            //2.3 获得锁失败，回旋
-                Thread.sleep(200);
-                return this.getAlbumInfo(id);
+                //3.执行业务 没有缓存，查询数据库
+                albumInfo = this.getAlbumInfoFromDB(id);
+                //3.1 如果没有数据,设置较短缓存过期时间，返回空数据
+                if (albumInfo == null) {
+                    redisTemplate.opsForValue().set(dataKey, null, RedisConstant.ALBUM_TEMPORARY_TIMEOUT, TimeUnit.SECONDS);
+                    return albumInfo;
+                }
+                //3.2 如果有数据，设置缓存过期时间，返回数据
+                long ttl = RandomUtil.randomLong(500, 2000);
+                redisTemplate.opsForValue().set(dataKey, albumInfo, RedisConstant.ALBUM_TIMEOUT + ttl, TimeUnit.SECONDS);
+                return albumInfo;
+            } finally {
+                //4.释放锁
+                lock.unlock();
             }
         } catch (Exception e) {
-           log.error("[专辑服务]查询专辑信息异常：{}", e);
-            //兜底处理，查询数据库返回业务数据
+            log.error("[专辑服务]查询专辑信息异常：{}", e);
+            //保底处理，查询数据库返回业务数据
             return this.getAlbumInfoFromDB(id);
         }
-
     }
 
     /**
      * 根据ID查询专辑信息
+     *
      * @param id
      * @return
      */
@@ -284,16 +333,17 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
     /**
      * 获取当前用户全部专辑列表
+     *
      * @param userId
      * @return
      */
     @Override
     public List<AlbumInfo> findUserAllAlbumList(Long userId) {
-           return albumInfoMapper.selectList(new LambdaQueryWrapper<AlbumInfo>()
-                   .eq(AlbumInfo::getUserId, userId)
-                   .select(AlbumInfo::getId, AlbumInfo::getAlbumTitle,AlbumInfo::getCreateTime)
-                   .orderByDesc(AlbumInfo::getCreateTime)
-                   .last("limit 200"));
+        return albumInfoMapper.selectList(new LambdaQueryWrapper<AlbumInfo>()
+                .eq(AlbumInfo::getUserId, userId)
+                .select(AlbumInfo::getId, AlbumInfo::getAlbumTitle, AlbumInfo::getCreateTime)
+                .orderByDesc(AlbumInfo::getCreateTime)
+                .last("limit 200"));
     }
 
     /**
