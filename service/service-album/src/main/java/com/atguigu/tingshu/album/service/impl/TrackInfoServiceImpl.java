@@ -8,6 +8,8 @@ import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.mapper.TrackStatMapper;
 import com.atguigu.tingshu.album.service.TrackInfoService;
 import com.atguigu.tingshu.album.service.VodService;
+import com.atguigu.tingshu.common.cache.CacheLock;
+import com.atguigu.tingshu.common.cache.GuiGuCache;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.util.UploadFileUtil;
 import com.atguigu.tingshu.model.album.AlbumInfo;
@@ -24,6 +26,7 @@ import com.qcloud.vod.VodUploadClient;
 import com.qcloud.vod.model.VodUploadRequest;
 import com.qcloud.vod.model.VodUploadResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.annotations.Param;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -139,7 +142,13 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
      * @param trackInfoQuery
      * @return
      */
-    public Page<TrackListVo> findUserTrackPage(Page<TrackListVo> listVoPage, TrackInfoQuery trackInfoQuery) {
+    @CacheLock(
+            cachePrefix = "userTrack:",
+            lockPrefix = "lock:userTrack:",
+            cacheExpire = 1* 60 * 60 * 24,
+            key = "#trackInfoQuery.userId + ':' + #trackInfoQuery.status"
+    )
+    public Page<TrackListVo> findUserTrackPage(Page<TrackListVo> listVoPage,TrackInfoQuery trackInfoQuery) {
         Page<TrackListVo> page = trackInfoMapper.findUserTrackPage(listVoPage,trackInfoQuery);
         return page;
     }

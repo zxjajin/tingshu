@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.common.cache;
 
+import cn.hutool.core.util.RandomUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -14,7 +15,9 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Aspect
 @Component
@@ -57,8 +60,9 @@ public class CacheLockAspect {
                 if (result == null) {
                     redisTemplate.opsForValue().set(cacheKey, null, 10, TimeUnit.SECONDS);
                 } else {
+                    long ttl = RandomUtil.randomLong(500, 8000);
                     // 6. 如果有数据，设置正常的缓存过期时间
-                    redisTemplate.opsForValue().set(cacheKey, result, cacheLock.cacheExpire(), cacheLock.timeUnit());
+                    redisTemplate.opsForValue().set(cacheKey, result, cacheLock.cacheExpire()+ttl, cacheLock.timeUnit());
                 }
 
                 return result;
@@ -78,14 +82,44 @@ public class CacheLockAspect {
      * 生成缓存和锁的Key，支持SpEL表达式
      */
     private String generateKey(ProceedingJoinPoint joinPoint, CacheLock cacheLock) {
+        Object[] args = joinPoint.getArgs();
+
         if (!StringUtils.hasText(cacheLock.key())) {
-            Object[] args = joinPoint.getArgs();
-            return args[0].toString();  // 默认使用第一个参数作为key
+            String methodName = joinPoint.getSignature().getName();
+            String argsString = Arrays.stream(args)
+                    .map(arg -> arg != null ? arg.toString() : "null")
+                    .collect(Collectors.joining(":"));
+            return methodName + "(" + argsString + ")";
         }
+
+        // 解析SpEL表达式
         ExpressionParser parser = new SpelExpressionParser();
         StandardEvaluationContext context = new StandardEvaluationContext();
-        Object[] args = joinPoint.getArgs();
-        context.setVariable("arg0", args[0]);  // 默认设置第一个参数为 arg0
-        return parser.parseExpression(cacheLock.key()).getValue(context, String.class);
+
+        // 1. 获取方法的参数名称
+        String[] parameterNames = ((org.aspectj.lang.reflect.MethodSignature) joinPoint.getSignature()).getParameterNames();
+
+        // 2. 将参数名称和值放入上下文
+        if (parameterNames != null) {
+            for (int i = 0; i < parameterNames.length; i++) {
+                context.setVariable(parameterNames[i], args[i]);  // 设置参数名和值
+                context.setVariable("arg" + i, args[i]);          // 同时支持arg0,arg1方式
+            }
+        }
+
+        try {
+            // 解析SpEL表达式并生成Key
+            String key = parser.parseExpression(cacheLock.key()).getValue(context, String.class);
+            if (key == null) {
+                log.warn("SpEL表达式返回的Key为null，使用默认Key");
+                return "defaultKey";
+            }
+            return key;
+        } catch (Exception e) {
+            log.error("SpEL表达式解析失败：{}", e.getMessage());
+            return "defaultKey";  // 解析失败时，使用默认Key
+        }
     }
+
+
 }
