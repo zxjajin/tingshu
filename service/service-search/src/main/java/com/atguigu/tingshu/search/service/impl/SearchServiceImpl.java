@@ -34,6 +34,8 @@ import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBloomFilter;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.elasticsearch.core.suggest.Completion;
 import org.springframework.data.redis.core.ReactiveRedisOperations;
@@ -69,6 +71,8 @@ public class SearchServiceImpl implements SearchService {
     private RedisTemplate redisTemplate;
     @Autowired
     private AlbumInfoFeignClient albumFeignClient;
+    @Autowired
+    private RedissonClient redissonClient;
 
     //专辑索引库名称
     private static final String INDEX_NAME = "albuminfo";
@@ -125,9 +129,11 @@ public class SearchServiceImpl implements SearchService {
 
         //4.保存到索引库
         esRepository.save(albumInfoIndex);
-        //5 TODO 将上架专辑中 专辑标题 专辑作者名称 存入提词索引库
+        //5  将上架专辑中 专辑标题 专辑作者名称 存入提词索引库
         this.saveSuggestDoc(albumInfoIndex);
-
+        //6.将上架专辑ID存入布隆过滤器
+        RBloomFilter<Object> bloomFilter = redissonClient.getBloomFilter(RedisConstant.ALBUM_BLOOM_FILTER);
+        bloomFilter.add(albumId);
     }
 
     /**

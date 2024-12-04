@@ -18,5 +18,6 @@ public @interface GuiGuCache {
      * @return
      */
     String prefix() default "cache";
+//    String bloomFilterKey() default "";
 
 }

@@ -1,6 +1,9 @@
 package com.atguigu.tingshu.search.service.impl;
 
 import com.atguigu.tingshu.album.AlbumInfoFeignClient;
+import com.atguigu.tingshu.common.constant.RedisConstant;
+import com.atguigu.tingshu.common.execption.GuiguException;
+import com.atguigu.tingshu.common.result.ResultCodeEnum;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.search.service.ItemService;
@@ -8,6 +11,8 @@ import com.atguigu.tingshu.user.client.UserFeignClient;
 import com.atguigu.tingshu.vo.album.AlbumStatVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBloomFilter;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
@@ -32,6 +37,9 @@ public class ItemServiceImpl implements ItemService {
     @Autowired
     private ThreadPoolExecutor threadPoolExecutor;
 
+    @Autowired
+    private RedissonClient redissonClient;
+
     /**
      * 根据专辑ID查询专辑详情信息
      * 汇总专辑详情页面渲染所有四项数据
@@ -45,6 +53,12 @@ public class ItemServiceImpl implements ItemService {
      */
     @Override
     public Map<String, Object> getItem(Long albumId) {
+        RBloomFilter<Long> bloomFilter = redissonClient.getBloomFilter(RedisConstant.ALBUM_BLOOM_FILTER);
+                if (!bloomFilter.contains(albumId)) {
+                    log.info("数据不存在于布隆过滤器中，返回空值或做其他处理: {}", albumId);
+                      // 数据不存在，直接返回空值或做其他处理
+                    throw new GuiguException(ResultCodeEnum.ARGUMENT_VALID_ERROR);
+                }
         //多线程环境下进行并发读写hashMap线程不安全替换为ConcurrentHashMap
         Map<String, Object> mapResult = new ConcurrentHashMap<>();
         //1.远程调用专辑服务获取专辑基本信息

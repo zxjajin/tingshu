@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.redisson.api.RBloomFilter;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,8 +43,18 @@ public class GuiGuCacheAspect {
                 key = Arrays.stream(params).map(p -> p.toString()).collect(Collectors.joining(":"));
             }
             String dataKey = guiGuCache.prefix() + ":" + key;
-
             String lockKey = dataKey + RedisConstant.LOCK_SUFFIX;
+//            String bloomFilterKey = guiGuCache.bloomFilterKey();  // 布隆过滤器的Key
+
+
+            // 0. 检查布隆过滤器是否包含数据,是否启用布隆过滤器
+//            if(bloomFilterKey != null && !"".equals(bloomFilterKey)) {
+//                RBloomFilter<Long> bloomFilter = redissonClient.getBloomFilter(bloomFilterKey);
+//                if (!bloomFilter.contains(Long.parseLong(key))) {
+//                    log.info("数据不存在于布隆过滤器中，返回空值或做其他处理: {}", key);
+//                    return null;  // 数据不存在，直接返回空值或做其他处理
+//                }
+//            }
             //1.查询缓存
             Object result = redisTemplate.opsForValue().get(dataKey);
             if (result != null) {
