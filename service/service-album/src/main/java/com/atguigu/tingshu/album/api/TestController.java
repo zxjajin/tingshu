@@ -25,4 +25,16 @@ public class TestController {
         testService.testLock();
         return Result.ok();
     }
+
+    @GetMapping("read")
+    public Result read(){
+        String read = testService.read();
+        return Result.ok(read);
+    }
+
+    @GetMapping("write")
+    public Result write(){
+        String write = testService.write();
+        return Result.ok(write);
+    }
 }

@@ -124,12 +124,23 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
      */
     @Override
     public void updateUser(Long userId, UserInfoVo userInfoVo) {
+        //1.先删除缓存
+        redisTemplate.delete("userInfo:"+userId);
         UserInfo userInfo = new UserInfo();
         //只允许更新头像、昵称信息
         userInfo.setId(userId);
         userInfo.setNickname(userInfoVo.getNickname());
         userInfo.setAvatarUrl(userInfoVo.getAvatarUrl());
         userInfoMapper.updateById(userInfo);
+        // 异步延迟双删
+        new Thread(() -> {
+            try {
+                Thread.sleep(500);  // 延迟500ms
+                redisTemplate.delete("userInfo:"+userId);  // 再次删除缓存
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();  // 恢复线程中断状态
+            }
+        }).start();
     }
     /**
      * 获取专辑声音列表某页中，用户对于声音付费情况

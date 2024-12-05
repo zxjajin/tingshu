@@ -3,6 +3,7 @@ package com.atguigu.tingshu.album.service.impl;
 import com.alibaba.cloud.commons.lang.StringUtils;
 import com.atguigu.tingshu.album.service.TestService;
 import org.redisson.api.RLock;
+import org.redisson.api.RReadWriteLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -10,6 +11,7 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class TestServiceImpl implements TestService {
@@ -47,6 +49,59 @@ public class TestServiceImpl implements TestService {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * 读取数据方法 允许并发读。 但不允许进行并发读写，写读
+     *
+     * @return
+     */
+    @Override
+    public String read() {
+        System.out.println("read当前节点被调用：");
+        //1.创建读写锁对象
+        RReadWriteLock rwlock = redissonClient.getReadWriteLock("myLock");
+        //2.获取读锁对象
+        RLock lock = rwlock.readLock();
+        //3.获取读锁
+        lock.lock(5, TimeUnit.SECONDS);
+
+        //优先从缓存中获取数据
+        String data = redisTemplate.opsForValue().get("data");
+        if (StringUtils.isNotBlank(data)) {
+            //TODO 模拟查询数据库
+            data = "dbData";
+            //将查询结果放入缓存
+            redisTemplate.opsForValue().set("daa", data);
+        }
+
+        //todo 故意不释放读锁  - 5s后自动释放
+        lock.unlock();
+        return data;
+    }
+
+    /**
+     * 写数据方法  不允许并发读写，写读。 先哪个操作来的先执行谁，等待写锁或者读锁释放，写数据方法才能继续执行
+     */
+    @Override
+    public String write() {
+        System.out.println("write当前节点被调用：");
+        //1.创建读写锁对象
+        RReadWriteLock rwlock = redissonClient.getReadWriteLock("myLock");
+        //2.获取写锁对象
+        RLock lock = rwlock.writeLock();
+        //3.获取写锁
+        lock.lock(5, TimeUnit.SECONDS);
+
+        //删除缓存
+        redisTemplate.delete("data");
+
+        //模拟修改数据库
+        String data = "writeData";
+
+        //todo 故意释放写锁  -- 5s后自动释放
+        lock.unlock();
+        return data;
     }
 
     /**

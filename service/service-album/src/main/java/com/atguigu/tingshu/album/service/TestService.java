@@ -6,4 +6,8 @@ public interface TestService {
      */
     void testLock();
 
+
+    String read();
+
+    String write();
 }
