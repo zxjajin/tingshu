@@ -40,7 +40,8 @@ public class AlbumCdcHandler implements EntryHandler<AlbumCDC> {
     @Override
     public void update(AlbumCDC before, AlbumCDC after) {
         log.info("监听到Canal服务端修改操作：{}", after);
-        redisTemplate.delete("albumInfo:" + after.getId());
+        redisTemplate.delete("album:info:" + after.getId());
+        //TODO 更新ElasticSearch索引库(之前自动上下架索引库会读到redis旧数据)
     }
 
     /**
@@ -51,5 +52,6 @@ public class AlbumCdcHandler implements EntryHandler<AlbumCDC> {
     @Override
     public void delete(AlbumCDC userCDC) {
         log.info("监听到Canal服务端删除操作：{}", userCDC);
+        redisTemplate.delete("albumInfo:" + userCDC.getId());
     }
 }

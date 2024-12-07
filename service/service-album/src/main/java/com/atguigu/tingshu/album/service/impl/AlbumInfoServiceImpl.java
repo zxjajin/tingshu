@@ -277,7 +277,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @param id
      * @return
      */
-    @GuiGuCache(prefix = RedisConstant.ALBUM_INFO_PREFIX)
+    @GuiGuCache(prefix = "album:info")
     @Override
     public AlbumInfo getAlbumInfoFromDB(Long id) {
         //方式一 查询专辑信息 再查询属性关联表进行封装

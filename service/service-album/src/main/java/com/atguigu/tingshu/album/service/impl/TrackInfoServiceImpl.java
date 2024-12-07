@@ -45,8 +45,8 @@ import java.util.stream.Collectors;
 @SuppressWarnings({"all"})
 public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo> implements TrackInfoService {
 
-	@Autowired
-	private TrackInfoMapper trackInfoMapper;
+    @Autowired
+    private TrackInfoMapper trackInfoMapper;
     @Autowired
     private TrackStatMapper trackStatMapper;
     @Autowired
@@ -59,8 +59,10 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
     private UserFeignClient userFeignClient;
     @Autowired
     private AlbumStatMapper albumStatMapper;
+
     /**
      * 上传声音
+     *
      * @param file
      * @return
      */
@@ -77,13 +79,13 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
             //3.调用上传
             VodUploadResponse response = client.upload(properties.getRegion(), request);
             //4.封装返回结果
-           if(response!=null){
-               Map<String, String> map = new HashMap<>();
-               map.put("mediaFileId", response.getFileId());
-               map.put("mediaUrl", response.getMediaUrl());
-               return map;
-           }
-           return null;
+            if (response != null) {
+                Map<String, String> map = new HashMap<>();
+                map.put("mediaFileId", response.getFileId());
+                map.put("mediaUrl", response.getMediaUrl());
+                return map;
+            }
+            return null;
         } catch (Exception e) {
             log.error("[云点播上传文件失败：]{}", e);
             throw new RuntimeException(e);
@@ -92,12 +94,13 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
     /**
      * 保存声音信息
+     *
      * @param trackInfoVo
      * @return
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void saveTrackInfo(Long userId,@Validated TrackInfoVo trackInfoVo) {
+    public void saveTrackInfo(Long userId, @Validated TrackInfoVo trackInfoVo) {
         //1.将VO转为实体类
         TrackInfo trackInfo = BeanUtil.copyProperties(trackInfoVo, TrackInfo.class);
         trackInfo.setUserId(userId);
@@ -112,7 +115,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         //2.  查询声音文件信息(音频大小、类型、时长)
         TrackMediaInfoVo trackMediaInfoVo = vodService.DescribeMediaInfos(trackInfo.getMediaFileId());
         //3.保存信息
-        if(trackMediaInfoVo!=null){
+        if (trackMediaInfoVo != null) {
             trackInfo.setMediaSize(trackMediaInfoVo.getSize());
             trackInfo.setMediaType(trackMediaInfoVo.getType());
             trackInfo.setMediaUrl(trackMediaInfoVo.getMediaUrl());
@@ -123,12 +126,13 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         albumInfo.setIncludeTrackCount(albumInfo.getIncludeTrackCount() + 1);
         albumInfoMapper.updateById(albumInfo);
         //5.保存声音统计信息
-        saveTrackStat(trackInfo.getId(),SystemConstant.TRACK_STAT_PLAY);
-        saveTrackStat(trackInfo.getId(),SystemConstant.TRACK_STAT_COLLECT);
-        saveTrackStat(trackInfo.getId(),SystemConstant.TRACK_STAT_PRAISE);
-        saveTrackStat(trackInfo.getId(),SystemConstant.TRACK_STAT_COMMENT);
+        saveTrackStat(trackInfo.getId(), SystemConstant.TRACK_STAT_PLAY);
+        saveTrackStat(trackInfo.getId(), SystemConstant.TRACK_STAT_COLLECT);
+        saveTrackStat(trackInfo.getId(), SystemConstant.TRACK_STAT_PRAISE);
+        saveTrackStat(trackInfo.getId(), SystemConstant.TRACK_STAT_COMMENT);
     }
-    public void saveTrackStat(Long trackId,String statType) {
+
+    public void saveTrackStat(Long trackId, String statType) {
         TrackStat trackStat = new TrackStat();
         trackStat.setTrackId(trackId);
         trackStat.setStatType(statType);
@@ -138,6 +142,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
     /**
      * 获取当前用户声音分页列表
+     *
      * @param listVoPage
      * @param trackInfoQuery
      * @return
@@ -145,11 +150,11 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
     @CacheLock(
             cachePrefix = "userTrack:",
             lockPrefix = "lock:userTrack:",
-            cacheExpire = 1* 60 * 60 * 24,
-            key = "#trackInfoQuery.userId + ':' + #trackInfoQuery.status"
+            cacheExpire = 1 * 60 * 60 * 24,
+            key = "#trackInfoQuery.userId + ':' + #listVoPage.current + ':' + #trackInfoQuery.status"
     )
-    public Page<TrackListVo> findUserTrackPage(Page<TrackListVo> listVoPage,TrackInfoQuery trackInfoQuery) {
-        Page<TrackListVo> page = trackInfoMapper.findUserTrackPage(listVoPage,trackInfoQuery);
+    public Page<TrackListVo> findUserTrackPage(Page<TrackListVo> listVoPage, TrackInfoQuery trackInfoQuery) {
+        Page<TrackListVo> page = trackInfoMapper.findUserTrackPage(listVoPage, trackInfoQuery);
         return page;
     }
 
@@ -182,6 +187,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
     /**
      * 删除声音信息
+     *
      * @param id
      */
     @Override
@@ -190,11 +196,11 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         //1.根据id查询声音
         TrackInfo trackInfo = trackInfoMapper.selectById(id);
         //2.order_num重新排序
-        trackInfoMapper.updateOrderNum(trackInfo.getAlbumId(),trackInfo.getOrderNum());
+        trackInfoMapper.updateOrderNum(trackInfo.getAlbumId(), trackInfo.getOrderNum());
         //3.删除声音信息
         trackInfoMapper.deleteById(id);
         //4.删除声音统计信息
-        trackStatMapper.delete(new LambdaQueryWrapper<TrackStat>().eq(TrackStat::getTrackId,id));
+        trackStatMapper.delete(new LambdaQueryWrapper<TrackStat>().eq(TrackStat::getTrackId, id));
         //5.修改专辑信息中声音数量
         AlbumInfo albumInfo = albumInfoMapper.selectById(trackInfo.getAlbumId());
         albumInfo.setIncludeTrackCount(albumInfo.getIncludeTrackCount() - 1);
@@ -215,17 +221,17 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
         //2.1获取专辑付费类型 0101-免费、0102-vip免费、0103-付费
         String payType = albumInfo.getPayType();
         //3.用户未登录
-        if(userId==null){
+        if (userId == null) {
             //3.1 如果不是免费类型
-            if(!payType.equals(SystemConstant.ALBUM_PAY_TYPE_FREE)){
+            if (!payType.equals(SystemConstant.ALBUM_PAY_TYPE_FREE)) {
                 //方式一
-                 trackList.stream().map(track -> {
+                trackList.stream().map(track -> {
                     if (track.getOrderNum() > albumInfo.getTracksForFree()) {
                         track.setIsShowPaidMark(true);
                     }
                     return track;
                 }).collect(Collectors.toList());
-                 //方式二
+                //方式二
 //                 trackList.stream().filter(trackInfo -> {
 //                     return trackInfo.getOrderNum() > albumInfo.getTracksForFree();
 //                 }).collect(Collectors.toList()).stream().forEach(trackInfo -> {
@@ -233,7 +239,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 //                 });
 
             }
-        }else {
+        } else {
             //4.用户已登录  如果登录为普通用户或VIP过期了->未购买专辑未购买相关声音，将声音设置为付费标识；付费的专辑->未购买相关专辑或相关声音，将声音设置为付费
             //4.1 远程调用用户微服务获取用户信息（VIP状态）
             UserInfoVo userInfoVo = userFeignClient.getUserInfoVoByUserId(userId).getData();
@@ -263,19 +269,22 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
                     return trackInfo.getOrderNum() > albumInfo.getTracksForFree();
                 }).collect(Collectors.toList());
 
-                //需要进一步验证用户购买情况声音ID
-                List<Long> trackIdList = trackListVoList.stream().map(AlbumTrackListVo::getTrackId).collect(Collectors.toList());
+                //判断将免费试听集数过滤掉该声音列表是否为空
+                if (trackListVoList.size() > 0) {
+                    //需要进一步验证用户购买情况声音ID
+                    List<Long> trackIdList = trackListVoList.stream().map(AlbumTrackListVo::getTrackId).collect(Collectors.toList());
 
-                //5.2 远程调用用户微服务-查询当前页中声音列表购买情况Map<声音ID，购买状态>
-                Map<Long, Integer> buyStatusMap = userFeignClient.userIsPaidTrackList(userId, albumId, trackIdList).getData();
+                    //5.2 远程调用用户微服务-查询当前页中声音列表购买情况Map<声音ID，购买状态>
+                    Map<Long, Integer> buyStatusMap = userFeignClient.userIsPaidTrackList(userId, albumId, trackIdList).getData();
 
-                //5.3 如果当前页中声音未购买 将指定声音付费标识改为：true
-                for (AlbumTrackListVo albumTrackListVo : trackListVoList) {
-                    //获取声音购买结果
-                    Integer isBuy = buyStatusMap.get(albumTrackListVo.getTrackId());
-                    if (isBuy == 0) {
-                        //说明当前用户未购买该专辑或者该声音
-                        albumTrackListVo.setIsShowPaidMark(true);
+                    //5.3 如果当前页中声音未购买 将指定声音付费标识改为：true
+                    for (AlbumTrackListVo albumTrackListVo : trackListVoList) {
+                        //获取声音购买结果
+                        Integer isBuy = buyStatusMap.get(albumTrackListVo.getTrackId());
+                        if (isBuy == 0) {
+                            //说明当前用户未购买该专辑或者该声音
+                            albumTrackListVo.setIsShowPaidMark(true);
+                        }
                     }
                 }
             }
@@ -304,7 +313,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
             //TODO 主要要将播放的统计类型 改为 声音的统计类型 “0401”
             albumStatMapper.updateStat(albumId, SystemConstant.ALBUM_STAT_PLAY, count);
         }
-        if(SystemConstant.TRACK_STAT_COMMENT.equals(statType)){
+        if (SystemConstant.TRACK_STAT_COMMENT.equals(statType)) {
             //TODO 主要要将播放的统计类型 改为 声音的统计类型 “0404”
             albumStatMapper.updateStat(albumId, SystemConstant.ALBUM_STAT_COMMENT, count);
         }
@@ -312,6 +321,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
     /**
      * 根据声音ID，查询声音统计信息
+     *
      * @param trackId
      * @return
      */

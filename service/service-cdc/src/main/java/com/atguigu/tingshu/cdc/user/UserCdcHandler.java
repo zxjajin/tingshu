@@ -49,5 +49,6 @@ public class UserCdcHandler implements EntryHandler<UserCDC> {
     @Override
     public void delete(UserCDC userCDC) {
         log.info("监听到Canal服务端删除操作：{}", userCDC);
+        redisTemplate.delete("userInfo:" + userCDC.getId());
     }
 }
