@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,16 +24,16 @@ public class OrderInfoApiController {
 	private OrderInfoService orderInfoService;
 
 	/**
-	 * 订单确认
-	 * @param tradeVo
+	 * 订单结算页面渲染-数据汇总
+	 *
 	 * @return
 	 */
-	@Operation(summary = "订单确认")
-	@PostMapping("/orderInfo/trade")
+	@Operation(summary = "订单结算页面渲染-数据汇总")
 	@GuiguLogin
-	public Result<OrderInfoVo> trade(TradeVo tradeVo) {
+	@PostMapping("/orderInfo/trade")
+	public Result<OrderInfoVo> trade(@RequestBody TradeVo tradeVo) {
 		Long userId = AuthContextHolder.getUserId();
-		OrderInfoVo orderInfoVo = orderInfoService.trade(userId,tradeVo);
+		OrderInfoVo orderInfoVo = orderInfoService.trade(userId, tradeVo);
 		return Result.ok(orderInfoVo);
 	}
 
