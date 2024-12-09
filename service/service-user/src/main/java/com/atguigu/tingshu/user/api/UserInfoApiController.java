@@ -53,8 +53,34 @@ public class UserInfoApiController {
 		Map<Long,Integer> map = userInfoService.userIsPaidTrackList(userId, albumId, trackIdList);
 		return Result.ok(map);
 	}
-
-
+	/**
+	 * 判断用户是否购买过指定专辑
+	 *
+	 * @param albumId
+	 * @return
+	 */
+	@Operation(summary = "判断用户是否购买过指定专辑")
+	@GuiguLogin  //获取当前登录用户ID
+	@GetMapping("/userInfo/isPaidAlbum/{albumId}")
+	public Result<Boolean> isPaidAlbum(@PathVariable Long albumId) {
+		Long userId = AuthContextHolder.getUserId();
+		Boolean isPaid = userInfoService.isPaidAlbum(userId, albumId);
+		return Result.ok(isPaid);
+	}
+	/**
+	 * 根据专辑id+用户ID获取用户已购买声音id列表
+	 *
+	 * @param albumId
+	 * @return
+	 */
+	@GuiguLogin
+	@Operation(summary = "根据专辑id+用户ID获取用户已购买声音id列表")
+	@GetMapping("/userInfo/findUserPaidTrackList/{albumId}")
+	public Result<List<Long>> getUserPaidTrackList(@PathVariable Long albumId) {
+		Long userId = AuthContextHolder.getUserId();
+		List<Long> userPaidTrackIdList = userInfoService.getUserPaidTrackList(userId, albumId);
+		return Result.ok(userPaidTrackIdList);
+	}
 
 }
 

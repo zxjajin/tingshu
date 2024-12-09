@@ -3,10 +3,7 @@ package com.atguigu.tingshu.album;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.impl.AlbumInfoDegradeFeignClient;
 import com.atguigu.tingshu.common.result.Result;
-import com.atguigu.tingshu.model.album.AlbumInfo;
-import com.atguigu.tingshu.model.album.BaseCategory1;
-import com.atguigu.tingshu.model.album.BaseCategory3;
-import com.atguigu.tingshu.model.album.BaseCategoryView;
+import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.vo.album.AlbumStatVo;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,4 +64,14 @@ public interface AlbumInfoFeignClient {
      */
     @GetMapping("/category/findAllCategory1")
     public Result<List<BaseCategory1>> getAllCategory1();
+
+    /**
+     * 查询当前用户待购声音列表-用于渲染声音结算页面
+     *
+     * @param trackId
+     * @param trackCount
+     * @return
+     */
+    @GetMapping("/trackInfo/findPaidTrackInfoList/{trackId}/{trackCount}")
+    public Result<List<TrackInfo>> getWaitPayTrackInfoList(@PathVariable Long trackId, @PathVariable Integer trackCount);
 }

@@ -1,6 +1,7 @@
 package com.atguigu.tingshu.album.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
@@ -30,14 +31,12 @@ import org.apache.ibatis.annotations.Param;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -328,5 +327,156 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
     @Override
     public TrackStatVo getTrackStatVo(Long trackId) {
         return trackInfoMapper.getTrackStatVo(trackId);
+    }
+
+    /**
+     * 查询当前用户分集购买声音列表
+     *
+     * @param userId
+     * @param trackId
+     * @return 分集对象包含（名称，价格，数量）  用户可以购买声音列表（除了已购买声音外）
+     */
+    @Override
+    public List<Map<String, Object>> getUserTrackWaitPayList(Long userId, Long trackId) {
+        //1.根据声音ID查询声音对象（用于获取专辑ID）
+        TrackInfo trackInfo = trackInfoMapper.selectById(trackId);
+        Assert.notNull(trackInfo, "声音不存在！");
+
+        //2.根据专辑ID+当前选中声音序号（序号大于等于当前声音序号声音列表），按照序号正序排-得到“待购”声音集合
+        LambdaQueryWrapper<TrackInfo> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(TrackInfo::getAlbumId, trackInfo.getAlbumId());
+        queryWrapper.ge(TrackInfo::getOrderNum, trackInfo.getOrderNum());
+        queryWrapper.orderByAsc(TrackInfo::getOrderNum);
+        List<TrackInfo> waitBuyTrackInfoList = trackInfoMapper.selectList(queryWrapper);
+
+        //3.远程调用“用户服务”根据专辑ID获取用户已购声音ID列表
+        List<Long> userPaidTrckIdList = userFeignClient.getUserPaidTrackList(trackInfo.getAlbumId()).getData();
+
+        //4.将已购声音ID排除到分集购买以外
+        if (CollectionUtil.isNotEmpty(userPaidTrckIdList)) {
+            //用户已买过当前专辑下声音，过滤条件：待购声音对象ID没有出现在已购声音ID集合中得到未买声音
+            waitBuyTrackInfoList = waitBuyTrackInfoList.stream()
+                    .filter(trackInfo1 -> !userPaidTrckIdList.contains(trackInfo1.getId())).collect(Collectors.toList());
+        }
+
+        //5.对预购的声音ID集合处理，动态展示“分集购买对象” 例如：本集、 后10集、后18集
+        List<Map<String, Object>> list = new ArrayList<>();
+        //获取待购声音数量
+        int count = waitBuyTrackInfoList.size();
+        // 获取声音单价
+        AlbumInfo albumInfo = albumInfoMapper.selectById(trackInfo.getAlbumId());
+        BigDecimal price = albumInfo.getPrice();
+        //5.1 分集购买对象-本集 必然显示
+        Map<String, Object> currMap = new HashMap<>();
+        currMap.put("name", "本集");
+        currMap.put("price", price);
+        currMap.put("trackCount", 1);
+        list.add(currMap);
+
+        //5.2 待购声音数量<=10 则动态显示 后*集  采用循环优化
+        //if (count <= 10) {
+        //    Map<String, Object> map = new HashMap<>();
+        //    map.put("name", "后" + count + "集");
+        //    map.put("price", price.multiply(BigDecimal.valueOf(count)));
+        //    map.put("trackCount", count);
+        //    list.add(map);
+        //}
+        ////5.3 待购声音数量>10 则固定显示 后10集
+        //if (count > 10) {
+        //    Map<String, Object> map = new HashMap<>();
+        //    map.put("name", "后10集");
+        //    map.put("price", price.multiply(BigDecimal.valueOf(10)));
+        //    map.put("trackCount", 10);
+        //    list.add(map);
+        //}
+        //
+        ////5.3 待购声音数量>10 且 <=20 则动态显示 后*集
+        //if (count > 10 && count <= 20) {
+        //    Map<String, Object> map = new HashMap<>();
+        //    map.put("name", "后" + count + "集");
+        //    map.put("price", price.multiply(BigDecimal.valueOf(count)));
+        //    map.put("trackCount", count);
+        //    list.add(map);
+        //}
+        ////5.4 待购声音数量>20 则固定显示 后20集
+        //if (count > 20) {
+        //    Map<String, Object> map = new HashMap<>();
+        //    map.put("name", "后20集");
+        //    map.put("price", price.multiply(BigDecimal.valueOf(20)));
+        //    map.put("trackCount", 20);
+        //    list.add(map);
+        //}
+        //
+        ////5.5 待购声音数量>20 且 <=30 则动态显示 后*集
+        //if (count > 20 && count <= 30) {
+        //    Map<String, Object> map = new HashMap<>();
+        //    map.put("name", "后" + count + "集");
+        //    map.put("price", price.multiply(BigDecimal.valueOf(count)));
+        //    map.put("trackCount", count);
+        //    list.add(map);
+        //}
+        //if (count > 30) {
+        //    Map<String, Object> map = new HashMap<>();
+        //    map.put("name", "后" + count + "集");
+        //    map.put("price", price.multiply(BigDecimal.valueOf(count)));
+        //    map.put("trackCount", count);
+        //    list.add(map);
+        //}
+
+        for (int i = 10; i <= 50; i += 10) {
+            //判断 待购声音数量>10、20、30、40、50 则固定显示后 i 集
+            if (count > i) {
+                BigDecimal totalPrice = price.multiply(new BigDecimal(i));
+                Map<String, Object> map = new HashMap<>();
+                map.put("name", "后" + i + "集");
+                map.put("price", totalPrice);
+                map.put("trackCount", i);
+                list.add(map);
+            } else {
+                //待购声音数量在区间内 需要动态显示集(剩余所有的分集)
+                BigDecimal totalPrice = price.multiply(new BigDecimal(count));
+                Map<String, Object> map = new HashMap<>();
+                map.put("name", "后" + count + "集");
+                map.put("price", totalPrice);
+                map.put("trackCount", count);
+                list.add(map);
+                break;
+            }
+        }
+        return list;
+    }
+
+    /**
+     * 查询当前用户待购声音列表-用于渲染声音结算页面
+     *
+     * @param userId     用户ID
+     * @param trackId    选择声音ID
+     * @param trackCount 包含当前选择声音后续声音数量
+     * @return
+     */
+    @Override
+    public List<TrackInfo> getWaitPayTrackInfoList(Long userId, Long trackId, Integer trackCount) {
+        //1.根据声音ID查询声音对象（用于获取专辑ID）
+        TrackInfo trackInfo = trackInfoMapper.selectById(trackId);
+        Assert.notNull(trackInfo, "声音不存在！");
+
+        //2.根据专辑ID+当前选中声音序号（序号大于等于当前声音序号声音列表），按照序号正序排-得到“待购”声音集合  limit count 有可能包含已购声音
+        LambdaQueryWrapper<TrackInfo> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(TrackInfo::getAlbumId, trackInfo.getAlbumId());
+        queryWrapper.ge(TrackInfo::getOrderNum, trackInfo.getOrderNum());
+        queryWrapper.orderByAsc(TrackInfo::getOrderNum);
+        queryWrapper.last("limit " + trackCount);
+        List<TrackInfo> waitBuyTrackInfoList = trackInfoMapper.selectList(queryWrapper);
+
+        //3.远程调用“用户服务”根据专辑ID获取用户已购声音ID列表
+        List<Long> userPaidTrckIdList = userFeignClient.getUserPaidTrackList(trackInfo.getAlbumId()).getData();
+
+        //4.将已购声音ID排除到分集购买以外
+        if (CollectionUtil.isNotEmpty(userPaidTrckIdList)) {
+            //用户已买过当前专辑下声音，过滤条件：待购声音对象ID没有出现在已购声音ID集合中得到未买声音
+            waitBuyTrackInfoList = waitBuyTrackInfoList.stream()
+                    .filter(trackInfo1 -> !userPaidTrckIdList.contains(trackInfo1.getId())).collect(Collectors.toList());
+        }
+        return waitBuyTrackInfoList;
     }
 }

@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 public interface TrackInfoService extends IService<TrackInfo> {
@@ -88,4 +89,22 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @return
      */
     TrackStatVo getTrackStatVo(Long trackId);
+
+    /**
+     * 查询当前用户分集购买声音列表
+     *
+     * @param userId
+     * @param trackId
+     * @return 分集对象包含（名称，价格，数量）
+     */
+    List<Map<String, Object>> getUserTrackWaitPayList(Long userId, Long trackId);
+
+
+    /**
+     * 根据声音ID+声音数量 获取下单付费声音列表
+     * @param trackId
+     * @param trackCount
+     * @return
+     */
+    List<TrackInfo> getWaitPayTrackInfoList(Long userId, Long trackId, Integer trackCount);
 }

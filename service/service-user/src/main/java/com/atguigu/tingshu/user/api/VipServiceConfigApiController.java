@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,6 +32,19 @@ public class VipServiceConfigApiController {
 	public Result<List<VipServiceConfig>> getVipServiceConfig() {
 		List<VipServiceConfig> list = vipServiceConfigService.list();
 		return Result.ok(list);
+	}
+
+	/**
+	 * 根据套餐ID查询VIP套现详情
+	 *
+	 * @param id
+	 * @return
+	 */
+	@Operation(summary = "根据套餐ID查询VIP套现详情")
+	@GetMapping("/vipServiceConfig/getVipServiceConfig/{id}")
+	public Result<VipServiceConfig> getVipServiceConfig(@PathVariable Long id) {
+		VipServiceConfig vipServiceConfig = vipServiceConfigService.getById(id);
+		return Result.ok(vipServiceConfig);
 	}
 
 }

@@ -19,6 +19,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 @Tag(name = "声音管理")
@@ -155,6 +156,37 @@ public class TrackInfoApiController {
     @GetMapping("/trackInfo/getTrackStatVo/{trackId}")
     public Result<TrackStatVo> getTrackStatVo(@PathVariable Long trackId) {
         return Result.ok(trackInfoService.getTrackStatVo(trackId));
+    }
+
+    /**
+     * 查询当前用户分集购买声音列表
+     *
+     * @param trackId
+     * @return 分集对象包含（名称，价格，数量）
+     */
+    @GuiguLogin
+    @GetMapping("/trackInfo/findUserTrackPaidList/{trackId}")
+    @Operation(summary = "查询当前用户分集购买声音列表")
+    public Result<List<Map<String, Object>>> getUserTrackWaitPayList(@PathVariable Long trackId) {
+        Long userId = AuthContextHolder.getUserId();
+        List<Map<String, Object>> list = trackInfoService.getUserTrackWaitPayList(userId, trackId);
+        return Result.ok(list);
+    }
+
+    /**
+     * 查询当前用户待购声音列表-用于渲染声音结算页面
+     *
+     * @param trackId
+     * @param trackCount
+     * @return
+     */
+    @Operation(summary = "查询当前用户待购声音列表-用于渲染声音结算页面")
+    @GuiguLogin
+    @GetMapping("/trackInfo/findPaidTrackInfoList/{trackId}/{trackCount}")
+    public Result<List<TrackInfo>> getWaitPayTrackInfoList(@PathVariable Long trackId, @PathVariable Integer trackCount) {
+        Long userId = AuthContextHolder.getUserId();
+        List<TrackInfo> list = trackInfoService.getWaitPayTrackInfoList(userId, trackId, trackCount);
+        return Result.ok(list);
     }
 }
 

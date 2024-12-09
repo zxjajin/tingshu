@@ -3,6 +3,7 @@ package com.atguigu.tingshu.user.service.impl;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.common.cache.GuiGuCache;
 import com.atguigu.tingshu.common.constant.KafkaConstant;
@@ -173,5 +174,41 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
             return UserPaidTrackMap;
         }
         return  trackIdList.stream().collect(Collectors.toMap(trackId -> trackId, trackId -> 0));
+    }
+
+    /**
+     * 判断用户是否购买过指定专辑
+     *
+     * @param userId
+     * @param albumId
+     * @return
+     */
+    @Override
+    public Boolean isPaidAlbum(Long userId, Long albumId) {
+        LambdaQueryWrapper<UserPaidAlbum> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(UserPaidAlbum::getUserId, userId);
+        queryWrapper.eq(UserPaidAlbum::getAlbumId, albumId);
+        Long count = userPaidAlbumMapper.selectCount(queryWrapper);
+        return count > 0;
+    }
+
+    /**
+     * 根据专辑id+用户ID获取用户已购买声音id列表
+     *
+     * @param albumId
+     * @return
+     */
+    @Override
+    public List<Long> getUserPaidTrackList(Long userId, Long albumId) {
+        LambdaQueryWrapper<UserPaidTrack> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(UserPaidTrack::getUserId, userId);
+        queryWrapper.eq(UserPaidTrack::getAlbumId, albumId);
+        List<UserPaidTrack> userPaidTrackList = userPaidTrackMapper.selectList(queryWrapper);
+        if (CollectionUtil.isNotEmpty(userPaidTrackList)) {
+            //获取已购声音ID列表
+            List<Long> userPaidTrackIdList = userPaidTrackList.stream().map(UserPaidTrack::getTrackId).collect(Collectors.toList());
+            return userPaidTrackIdList;
+        }
+        return null;
     }
 }
