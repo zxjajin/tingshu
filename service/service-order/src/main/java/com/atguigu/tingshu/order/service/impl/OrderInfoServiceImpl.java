@@ -34,6 +34,8 @@ import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -336,6 +338,84 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
     @Override
     public void sendDealyMessage(String toString, int i, TimeUnit seconds) {
 
+    }
+
+    /**
+     * 获取订单信息
+     *
+     * @param userId
+     * @param orderNo
+     * @return
+     */
+    @Override
+    public OrderInfo getOrderInfo(Long userId, String orderNo) {
+        //1.根据订单编号+用户ID查询订单信息
+        LambdaQueryWrapper<OrderInfo> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(OrderInfo::getOrderNo, orderNo);
+        queryWrapper.eq(OrderInfo::getUserId, userId);
+        OrderInfo orderInfo = orderInfoMapper.selectOne(queryWrapper);
+        if (orderInfo != null) {
+            //2.根据订单ID查询订单明细
+            LambdaQueryWrapper<OrderDetail> orderDetailLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            orderDetailLambdaQueryWrapper.eq(OrderDetail::getOrderId, orderInfo.getId());
+            List<OrderDetail> orderDetailList = orderDetailMapper.selectList(orderDetailLambdaQueryWrapper);
+            orderInfo.setOrderDetailList(orderDetailList);
+            orderInfo.setPayWayName(this.getPayWayName(orderInfo.getPayWay()));
+            orderInfo.setOrderStatusName(this.getOrderStatusName(orderInfo.getOrderStatus()));
+            //3.根据订单ID查询订单优惠明细
+            LambdaQueryWrapper<OrderDerate> orderDerateLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            orderDerateLambdaQueryWrapper.eq(OrderDerate::getOrderId, orderInfo.getId());
+            List<OrderDerate> orderDerateList = orderDerateMapper.selectList(orderDerateLambdaQueryWrapper);
+            orderInfo.setOrderDerateList(orderDerateList);
+            return orderInfo;
+        }
+        return null;
+    }
+
+    /**
+     * 分页获取用户订单列表
+     *
+     * @param pageInfo
+     * @param userId
+     * @return
+     */
+    @Override
+    public Page<OrderInfo> getUserOrderByPage(Page<OrderInfo> pageInfo, Long userId) {
+        pageInfo = orderInfoMapper.getUserOrderByPage(pageInfo, userId);
+        //设置订单状态跟支付方式：中文
+        pageInfo.getRecords().forEach(orderInfo -> {
+            orderInfo.setOrderStatusName(this.getOrderStatusName(orderInfo.getOrderStatus()));
+            orderInfo.setPayWayName(this.getPayWayName(orderInfo.getPayWay()));
+        });
+        return pageInfo;
+    }
+
+    private String getOrderStatusName(String orderStatus) {
+        if (SystemConstant.ORDER_STATUS_UNPAID.equals(orderStatus)) {
+            return "未支付";
+        } else if (SystemConstant.ORDER_STATUS_PAID.equals(orderStatus)) {
+            return "已支付";
+        } else if (SystemConstant.ORDER_STATUS_CANCEL.equals(orderStatus)) {
+            return "取消";
+        }
+        return null;
+    }
+
+    /**
+     * 根据支付方式编号得到支付名称
+     *
+     * @param payWay
+     * @return
+     */
+    private String getPayWayName(String payWay) {
+        if (SystemConstant.ORDER_PAY_WAY_WEIXIN.equals(payWay)) {
+            return "微信";
+        } else if (SystemConstant.ORDER_PAY_ACCOUNT.equals(payWay)) {
+            return "余额";
+        } else if (SystemConstant.ORDER_PAY_WAY_ALIPAY.equals(payWay)) {
+            return "支付宝";
+        }
+        return "";
     }
 
 
