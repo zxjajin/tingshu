@@ -9,10 +9,13 @@ import com.atguigu.tingshu.vo.order.TradeVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @Tag(name = "订单管理")
 @RestController
@@ -35,6 +38,21 @@ public class OrderInfoApiController {
 		Long userId = AuthContextHolder.getUserId();
 		OrderInfoVo orderInfoVo = orderInfoService.trade(userId, tradeVo);
 		return Result.ok(orderInfoVo);
+	}
+
+	/**
+	 * 订单提交及可能存在余额支付
+	 *
+	 * @param orderInfoVo
+	 * @return
+	 */
+	@Operation(summary = "订单提交（单独处理余额付款）")
+	@GuiguLogin
+	@PostMapping("/orderInfo/submitOrder")
+	public Result<Map<String, String>> submitOrder(@RequestBody @Validated OrderInfoVo orderInfoVo) {
+		Long userId = AuthContextHolder.getUserId();
+		Map<String, String> map = orderInfoService.submitOrder(userId,orderInfoVo);
+		return Result.ok(map);
 	}
 
 

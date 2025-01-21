@@ -14,5 +14,25 @@ PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
 		id,user_id,total_amount,lock_amount,available_amount,total_income_amount,total_pay_amount,create_time,update_time,is_deleted
 	</sql>
 
+	<!--查询可用余额是否充足：采用悲观锁-->
+	<select id="check" resultType="com.atguigu.tingshu.model.account.UserAccount">
+		SELECT * from user_account where user_id = #{userId} and available_amount >= #{amount} for update
+	</select>
+
+	<!--账户锁定金额修改-->
+	<update id="lock">
+		UPDATE user_account set lock_amount = lock_amount + #{amount}, available_amount = available_amount - #{amount} where user_id = #{userId}
+	</update>
+	<!--解锁账户-->
+	<update id="minus">
+		update user_account
+		set lock_amount = lock_amount - #{amount}, total_amount = total_amount - #{amount}, total_pay_amount = total_pay_amount + #{amount}
+		where user_id = #{userId}
+	</update>
+	<update id="unLock">
+		update user_account
+		set lock_amount = lock_amount - #{amount}, available_amount = available_amount + #{amount}
+		where user_id = #{userId}
+	</update>
 </mapper>
 

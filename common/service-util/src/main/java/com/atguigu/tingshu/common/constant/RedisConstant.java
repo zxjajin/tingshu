@@ -45,5 +45,11 @@ public class RedisConstant {
     public static final String ALBUM_STAT_ENDTIME = "album:stat:endTime";
     public static final String USER_TRACK_REPEAT_STAT_PREFIX = "user:track:";
     public static final String BUSINESS_PREFIX = "biz:";
-    public static final String ORDER_TRADE_NO_PREFIX = "trade:order:";
+    //订单防重流水号前缀
+    public static final String ORDER_TRADE_NO_PREFIX = "user:trade:";
+    public static final String ACCOUNT_MUTIPLE_CHECK = "account:rechecklock:";
+    //账户锁定对象
+    public static final String ACCOUNT_CHECK_DATA = "account:check:";
+    //重复扣减锁定金额
+    public static final String ACCOUNT_MUTIPLE_MINUS = "account:deductlock";
 }

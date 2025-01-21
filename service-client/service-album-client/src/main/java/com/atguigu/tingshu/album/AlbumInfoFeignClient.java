@@ -74,4 +74,13 @@ public interface AlbumInfoFeignClient {
      */
     @GetMapping("/trackInfo/findPaidTrackInfoList/{trackId}/{trackCount}")
     public Result<List<TrackInfo>> getWaitPayTrackInfoList(@PathVariable Long trackId, @PathVariable Integer trackCount);
+
+    /**
+     * 根据Id 获取数据声音信息
+     *
+     * @param id
+     * @return
+     */
+    @GetMapping("/trackInfo/getTrackInfo/{id}")
+    public Result<TrackInfo> getTrackInfo(@PathVariable Long id);
 }
