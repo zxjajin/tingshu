@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 public interface OrderInfoService extends IService<OrderInfo> {
 
@@ -31,7 +30,7 @@ public interface OrderInfoService extends IService<OrderInfo> {
 
     OrderInfo saveOrder(Long userId, OrderInfoVo orderInfoVo);
 
-    void sendDealyMessage(String toString, int i, TimeUnit seconds);
+
 
     /**
      * 获取订单信息
@@ -50,4 +49,10 @@ public interface OrderInfoService extends IService<OrderInfo> {
      * @return
      */
     Page<OrderInfo> getUserOrderByPage(Page<OrderInfo> pageInfo, Long userId);
+
+    /**
+     * 根据订单Id 取消订单
+     * @param orderId
+     */
+    void orderCancel(Long orderId);
 }

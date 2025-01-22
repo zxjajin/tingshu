@@ -38,6 +38,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBlockingDeque;
+import org.redisson.api.RDelayedQueue;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -79,6 +82,9 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
     @Autowired
     private KafkaService kafkaService;
+
+    @Autowired
+    private RedissonClient redissonClient;
 
     /**
      * 订单结算页面渲染-数据汇总
@@ -293,7 +299,7 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         map.put("orderNo", orderInfo.getOrderNo());
 
         //6.TODO 发送延迟消息：延迟关闭订单
-        this.sendDealyMessage(orderInfo.getId().toString(), 30, TimeUnit.SECONDS);
+        this.sendDelayMessage(orderInfo.getId());
         return map;
     }
 
@@ -335,9 +341,24 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
     }
 
-    @Override
-    public void sendDealyMessage(String toString, int i, TimeUnit seconds) {
 
+
+    /**
+     * 发送延迟消息
+     */
+    private void sendDelayMessage(Long orderId) {
+        try {
+            //  创建一个队列
+            RBlockingDeque<Object> blockingDeque = redissonClient.getBlockingDeque(KafkaConstant.QUEUE_ORDER_CANCEL);
+            //  将队列放入延迟队列中
+            RDelayedQueue<Object> delayedQueue = redissonClient.getDelayedQueue(blockingDeque);
+            //  发送的内容
+            delayedQueue.offer(orderId.toString(), KafkaConstant.DELAY_TIME, TimeUnit.SECONDS);
+            log.info("添加延时队列成功 ，延迟时间：{}，订单id：{}", KafkaConstant.DELAY_TIME, orderId);
+        } catch (Exception e) {
+            log.error("添加延时队列失败 ，延迟时间：{}，订单id：{}", KafkaConstant.DELAY_TIME, orderId);
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -388,6 +409,17 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
             orderInfo.setPayWayName(this.getPayWayName(orderInfo.getPayWay()));
         });
         return pageInfo;
+    }
+
+    @Override
+    public void orderCancel(Long orderId) {
+        OrderInfo orderInfo = orderInfoMapper.selectById(orderId);
+        if (SystemConstant.ORDER_STATUS_UNPAID.equals(orderInfo.getOrderStatus())) {
+            OrderInfo orderInfoUpt = new OrderInfo();
+            orderInfoUpt.setId(orderId);
+            orderInfoUpt.setOrderStatus(SystemConstant.ORDER_STATUS_CANCEL);
+            this.updateById(orderInfoUpt);
+        }
     }
 
     private String getOrderStatusName(String orderStatus) {
