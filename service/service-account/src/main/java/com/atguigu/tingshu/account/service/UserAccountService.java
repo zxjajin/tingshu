@@ -1,8 +1,11 @@
 package com.atguigu.tingshu.account.service;
 
 import com.atguigu.tingshu.model.account.UserAccount;
+import com.atguigu.tingshu.model.account.UserAccountDetail;
 import com.atguigu.tingshu.vo.account.AccountLockResultVo;
 import com.atguigu.tingshu.vo.account.AccountLockVo;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apache.ibatis.annotations.Insert;
 
@@ -60,4 +63,25 @@ public interface UserAccountService extends IService<UserAccount> {
     void unlock(String orderNo);
 
 
+    /**
+     * 为指定账户充值
+     * @param userId
+     * @param rechargeAmount
+     */
+    void add(Long userId, BigDecimal rechargeAmount);
+    /**
+     * 查看用户充值记录
+     * @param pageParam
+     * @param userId
+     * @return
+     */
+    IPage<UserAccountDetail> getUserRechargePage(Page<UserAccountDetail> pageParam, Long userId);
+
+    /**
+     * 消费记录
+     * @param pageParam
+     * @param userId
+     * @return
+     */
+    IPage<UserAccountDetail> getUserConsumePage(Page<UserAccountDetail> pageParam, Long userId);
 }

@@ -42,4 +42,10 @@ public interface UserAccountMapper extends BaseMapper<UserAccount> {
      */
     int unLock(@Param("userId") Long userId, @Param("amount") BigDecimal amount);
 
+    /**
+     * 充值
+     * @param userId
+     * @param rechargeAmount
+     */
+    void add(@Param("userId") Long userId, @Param("amount") BigDecimal rechargeAmount);
 }

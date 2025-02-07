@@ -34,5 +34,9 @@ PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
 		set lock_amount = lock_amount - #{amount}, available_amount = available_amount + #{amount}
 		where user_id = #{userId}
 	</update>
+	<!--账户充值-->
+	<insert id="add">
+		UPDATE user_account set total_amount = total_amount + #{amount}, available_amount=available_amount+#{amount} ,total_income_amount = total_income_amount +#{amount} where user_id = #{userId}
+	</insert>
 </mapper>
 

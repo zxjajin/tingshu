@@ -10,4 +10,10 @@ public interface RechargeInfoService extends IService<RechargeInfo> {
      * @return
      */
     RechargeInfo getRechargeInfoByOrderNo(String orderNo);
+
+    /**
+     * 处理充值成功消息
+     * @param orderNo
+     */
+    void rechargeSuccess(String orderNo);
 }

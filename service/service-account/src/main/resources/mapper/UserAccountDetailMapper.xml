@@ -13,5 +13,20 @@ PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN"
 		id,user_id,title,trade_type,amount,order_no,create_time,update_time,is_deleted
 	</sql>
 
+	<!--充值记录类型 固定1201-->
+	<select id="getUserRechargePage" resultMap="RechargeInfoMap">
+		select <include refid="columns" />
+		from user_account_detail
+		where user_id = #{userId} and trade_type = '1201'
+		and is_deleted = 0
+		order by id desc
+	</select>
+	<select id="getUserConsumePage" resultMap="RechargeInfoMap">
+		select <include refid="columns" />
+		from user_account_detail
+		where user_id = #{userId} and trade_type = '1204'
+		and is_deleted = 0
+		order by id desc
+	</select>
 </mapper>
 

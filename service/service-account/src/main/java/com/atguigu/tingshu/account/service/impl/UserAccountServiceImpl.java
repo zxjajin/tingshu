@@ -13,6 +13,8 @@ import com.atguigu.tingshu.model.account.UserAccountDetail;
 import com.atguigu.tingshu.vo.account.AccountLockResultVo;
 import com.atguigu.tingshu.vo.account.AccountLockVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -211,5 +213,26 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
 		redisTemplate.delete(lockResultKey);
 	}
 
+	/**
+	 * 为指定账户充值
+	 * @param userId
+	 * @param rechargeAmount
+	 */
+	@Override
+	public void add(Long userId, BigDecimal rechargeAmount) {
+		userAccountMapper.add(userId, rechargeAmount);
+	}
+
+	@Override
+	public IPage<UserAccountDetail> getUserRechargePage(Page<UserAccountDetail> pageParam, Long userId) {
+		// 调用mapper 方法
+		return userAccountDetailMapper.getUserRechargePage(pageParam,userId);
+	}
+
+	@Override
+	public IPage<UserAccountDetail> getUserConsumePage(Page<UserAccountDetail> pageParam, Long userId) {
+		// 调用mapper 层方法
+		return userAccountDetailMapper.selectUserConsumePage(pageParam, userId);
+	}
 
 }
