@@ -422,6 +422,33 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         }
     }
 
+    /**
+     * 更新订单状态：已支付、基于MQ异步新增用户购买记录
+     *
+     * @param orderNo
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void orderPaySuccess(String orderNo) {
+        //1.根据订单编号查询订单信息，更新订单状态：已支付（幂等性）
+        OrderInfo orderInfo = orderInfoMapper.selectOne(new LambdaQueryWrapper<OrderInfo>().eq(OrderInfo::getOrderNo, orderNo));
+        orderInfo.setOrderStatus(SystemConstant.ORDER_STATUS_PAID);
+        orderInfoMapper.updateById(orderInfo);
+
+        //2.发送MQ消息通知“用户服务”新增用户购买记录 UserPaidRecordVo
+        UserPaidRecordVo userPaidRecordVo = new UserPaidRecordVo();
+        userPaidRecordVo.setOrderNo(orderNo);
+        userPaidRecordVo.setUserId(orderInfo.getUserId());
+        userPaidRecordVo.setItemType(orderInfo.getItemType());
+        //获取订单明细 封装用户购买项ID集合
+        List<OrderDetail> orderDetailList = orderDetailMapper.selectList(new LambdaQueryWrapper<OrderDetail>().eq(OrderDetail::getOrderId, orderInfo.getId()));
+        if(CollectionUtil.isNotEmpty(orderDetailList)){
+            List<Long> itemIdList = orderDetailList.stream().map(OrderDetail::getItemId).collect(Collectors.toList());
+            userPaidRecordVo.setItemIdList(itemIdList);
+            kafkaService.sendMessage(KafkaConstant.QUEUE_USER_PAY_RECORD, JSON.toJSONString(userPaidRecordVo));
+        }
+    }
+
     private String getOrderStatusName(String orderStatus) {
         if (SystemConstant.ORDER_STATUS_UNPAID.equals(orderStatus)) {
             return "未支付";

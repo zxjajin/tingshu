@@ -55,4 +55,10 @@ public interface OrderInfoService extends IService<OrderInfo> {
      * @param orderId
      */
     void orderCancel(Long orderId);
+
+    /**
+     * 更新订单状态：已支付、基于MQ异步新增用户购买记录
+     * @param orderNo
+     */
+    void orderPaySuccess(String orderNo);
 }
