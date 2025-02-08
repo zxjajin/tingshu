@@ -24,4 +24,5 @@ public interface UserAccountDetailMapper extends BaseMapper<UserAccountDetail> {
      * @return
      */
     IPage<UserAccountDetail> getUserConsumePage(Page<UserAccountDetail> pageParam, Long userId);
+
 }

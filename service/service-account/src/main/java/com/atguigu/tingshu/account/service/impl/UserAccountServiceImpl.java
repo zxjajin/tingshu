@@ -232,7 +232,7 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
 	@Override
 	public IPage<UserAccountDetail> getUserConsumePage(Page<UserAccountDetail> pageParam, Long userId) {
 		// 调用mapper 层方法
-		return userAccountDetailMapper.selectUserConsumePage(pageParam, userId);
+		return userAccountDetailMapper.getUserConsumePage(pageParam, userId);
 	}
 
 }

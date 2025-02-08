@@ -37,6 +37,9 @@ import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import io.seata.core.context.RootContext;
+import io.seata.core.exception.TransactionException;
+import io.seata.tm.api.GlobalTransactionContext;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBlockingDeque;
 import org.redisson.api.RDelayedQueue;
@@ -264,6 +267,15 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
                 Result<AccountLockResultVo> lockResult = accountFeignClient.checkAndLock(accountLockVo);
                 if (200 != lockResult.getCode() || lockResult.getData() == null) {
                     log.error("[订单服务]远程调用账户服务进行锁定可用余额失败:业务状态码：{},信息：{}", lockResult.getCode(), lockResult.getMessage());
+                    String xid = RootContext.getXID();
+                    if (xid != null) {
+                        try {
+                            // 手动回滚全局事务
+                            GlobalTransactionContext.reload(xid).rollback();
+                        } catch (TransactionException ex) {
+                            ex.printStackTrace();
+                        }
+                    }
                     //锁定金额异常，订单也必须回滚
                     throw new GuiguException(lockResult.getCode(), lockResult.getMessage());
                 }
