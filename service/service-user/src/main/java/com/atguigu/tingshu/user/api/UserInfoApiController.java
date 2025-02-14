@@ -82,5 +82,12 @@ public class UserInfoApiController {
 		return Result.ok(userPaidTrackIdList);
 	}
 
+	@Operation(summary = "更新Vip到期失效状态")
+	@GetMapping("updateVipExpireStatus")
+	public Result updateVipExpireStatus() {
+		userInfoService.updateVipExpireStatus();
+		return Result.ok();
+	}
+
 }
 

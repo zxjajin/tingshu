@@ -320,4 +320,28 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
         }
     }
+
+    /**
+     * 更新Vip到期失效状态
+     *
+     * @return
+     */
+    @Override
+    public void updateVipExpireStatus() {
+        //1.已经过期会员
+        LambdaQueryWrapper<UserInfo> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(UserInfo::getIsVip, "1");
+        queryWrapper.lt(UserInfo::getVipExpireTime, DateUtil.beginOfDay(new Date()));
+        List<UserInfo> list = this.list(queryWrapper);
+        //2.批量更新
+        if (CollectionUtil.isNotEmpty(list)) {
+            List<UserInfo> collect = list.stream().map(userInfo -> {
+                UserInfo userInfo1 = new UserInfo();
+                userInfo1.setIsVip(0);
+                userInfo1.setId(userInfo.getId());
+                return userInfo1;
+            }).collect(Collectors.toList());
+            this.updateBatchById(collect);
+        }
+    }
 }

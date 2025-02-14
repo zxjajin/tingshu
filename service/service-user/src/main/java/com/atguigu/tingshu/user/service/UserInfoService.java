@@ -62,4 +62,7 @@ public interface UserInfoService extends IService<UserInfo> {
      * @param userPaidRecordVo
      */
     void saveUserPayRecord(UserPaidRecordVo userPaidRecordVo);
+
+    void updateVipExpireStatus();
 }
+
